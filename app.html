@@ -9050,36 +9050,58 @@ function showPanel(panelId){
   });
 }
 
-/* ── After sign-in: route to license panel or dismiss gate ── */
+/* ── Restore linked Pro after sign-in or session restore, including returning Lite clients ── */
+var proRestoreToken=null;
+var proRestoreRequest=null;
 function postAuthRoute(){
-  // If gate isn't showing, nothing to do
-  if(!GATE_ACTIVE)return;
+  if(!GATE_ACTIVE&&isPro())return;
   var token=getAuthToken();
-  if(!token){showLicensePanel();return;}
-  // Check if user already has a Pro license linked
-  fetch(SYNC_API_BASE+'/check-license-link',{
+  if(!token){if(GATE_ACTIVE)showLicensePanel();return;}
+  // SIGNED_IN and getSession can both notify us about the same session.
+  if(proRestoreToken===token&&proRestoreRequest)return proRestoreRequest;
+  proRestoreToken=token;
+  var request=fetch(SYNC_API_BASE+'/check-license-link',{
     method:'GET',
     headers:{'Authorization':'Bearer '+token}
   })
-  .then(function(r){return r.json();})
+  .then(function(r){
+    if(!r.ok)throw new Error('Pro check HTTP '+r.status);
+    return r.json();
+  })
   .then(function(data){
-    if(data.has_active_license){
+    // Ignore responses from a previous session after sign-out or account switch.
+    if(getAuthToken()!==token)return;
+    if(data.has_active_license===true){
       try{if(data.current_period_end)localStorage.setItem(LS_PRO_END,String(data.current_period_end));}catch(e){}
       // Auto-linked Pro — celebrate and dismiss
       try{
         localStorage.setItem(LS_PRO,'unlocked');
         if(data.license_key)localStorage.setItem(LS_LICENSE,data.license_key);
         localStorage.setItem(LS_GATE,'pro');
+        localStorage.setItem(LS_PRO_LAST_CHECK,String(Date.now()));
+        localStorage.removeItem(LS_PRO_FAIL_SINCE);
       }catch(e){}
       updateProUI();
-      showToast('⭐ Pro license auto-linked! Welcome back, Coach.');
-      hideGate();
-    } else {
-      // No license on account — show license panel
+      if(GATE_ACTIVE){
+        showToast('⭐ Pro is active. Welcome back, Coach.');
+        hideGate();
+      }
+    } else if(GATE_ACTIVE){
       showLicensePanel();
     }
   })
-  .catch(function(){showLicensePanel();});
+  .catch(function(){
+    // A failed check is not a negative entitlement. Leave local access unchanged.
+    if(getAuthToken()===token&&GATE_ACTIVE)showLicensePanel();
+  })
+  .finally(function(){
+    if(proRestoreRequest===request){
+      proRestoreRequest=null;
+      proRestoreToken=null;
+    }
+  });
+  proRestoreRequest=request;
+  return request;
 }
 
 function showLicensePanel(){
@@ -11807,10 +11829,8 @@ function initSupabaseAuth(){
         ensureSyncOwner(CURRENT_USER.id);
         ensureCoachProfile();try{loadCoachContactEmail();}catch(e){}
         updateAuthUI();
-        // If gate is showing (returning user who somehow lost localStorage), route past auth panel
-        if(GATE_ACTIVE){
-          setTimeout(postAuthRoute, 300);
-        }
+        // Restore Pro even if a saved Lite choice keeps the welcome gate hidden.
+        setTimeout(postAuthRoute, 300);
         // Pull cloud data for session-restored users.
         // (onAuthStateChange only fires SIGNED_IN for fresh logins — not for session restores.
         //  Without this call, returning users on a new device get empty UI until a manual reload.)
