@@ -9050,6 +9050,23 @@ function showPanel(panelId){
   });
 }
 
+/* ── An unavailable or malformed response is not a negative entitlement ── */
+function readLinkedLicense(token){
+  return fetch(SYNC_API_BASE+'/check-license-link',{
+    method:'GET',
+    headers:{'Authorization':'Bearer '+token},
+    cache:'no-store'
+  })
+  .then(function(r){
+    if(!r.ok)throw new Error('Pro check HTTP '+r.status);
+    return r.json();
+  })
+  .then(function(data){
+    if(!data||typeof data.has_active_license!=='boolean')throw new Error('Invalid Pro check response');
+    return data;
+  });
+}
+
 /* ── Restore linked Pro after sign-in or session restore, including returning Lite clients ── */
 var proRestoreToken=null;
 var proRestoreRequest=null;
@@ -9060,14 +9077,7 @@ function postAuthRoute(){
   // SIGNED_IN and getSession can both notify us about the same session.
   if(proRestoreToken===token&&proRestoreRequest)return proRestoreRequest;
   proRestoreToken=token;
-  var request=fetch(SYNC_API_BASE+'/check-license-link',{
-    method:'GET',
-    headers:{'Authorization':'Bearer '+token}
-  })
-  .then(function(r){
-    if(!r.ok)throw new Error('Pro check HTTP '+r.status);
-    return r.json();
-  })
+  var request=readLinkedLicense(token)
   .then(function(data){
     // Ignore responses from a previous session after sign-out or account switch.
     if(getAuthToken()!==token)return;
@@ -9263,18 +9273,10 @@ function scheduleProRecheck(){
 
   if(recheckToken){
     // ── PRIMARY PATH: signed-in user — verify via account (authoritative) ──
-    fetch(SYNC_API_BASE+'/check-license-link',{
-      method:'GET',
-      headers:{'Authorization':'Bearer '+recheckToken}
-    })
-    .then(function(r){
-      // Only a 200 with an explicit answer may revoke Pro. A 401 (stale token), 429 or 5xx
-      // used to be treated as "no license" and downgraded paying coaches mid-season.
-      if(!r.ok)throw new Error('recheck http '+r.status);
-      return r.json();
-    })
+    readLinkedLicense(recheckToken)
     .then(function(data){
-      if(data.has_active_license){
+      if(getAuthToken()!==recheckToken)return;
+      if(data.has_active_license===true){
         try{if(data.current_period_end)localStorage.setItem(LS_PRO_END,String(data.current_period_end));}catch(e){}
         localStorage.setItem(LS_PRO_LAST_CHECK,String(Date.now()));
         localStorage.removeItem(LS_PRO_FAIL_SINCE);
@@ -9290,7 +9292,8 @@ function scheduleProRecheck(){
       }
     })
     .catch(function(){
-      // Network failure — grace period logic (same for both paths)
+      if(getAuthToken()!==recheckToken)return;
+      // Keep known Pro access through the existing grace period on verification failure.
       var failSince=parseInt(localStorage.getItem(LS_PRO_FAIL_SINCE)||'0',10);
       if(!failSince){
         localStorage.setItem(LS_PRO_FAIL_SINCE,String(Date.now()));
@@ -12103,16 +12106,13 @@ function checkAndLinkLicense(){
   var token=getAuthToken();
   if(!token)return;
 
-  fetch(SYNC_API_BASE+'/check-license-link',{
-    method:'GET',
-    headers:{'Authorization':'Bearer '+token}
-  })
-  .then(function(r){return r.json();})
+  readLinkedLicense(token)
   .then(function(data){
-    if(data.has_active_license){
+    if(getAuthToken()!==token)return;
+    if(data.has_active_license===true){
       try{
         localStorage.setItem(LS_PRO,'unlocked');
-        localStorage.setItem(LS_LICENSE,data.license_key);
+        if(data.license_key)localStorage.setItem(LS_LICENSE,data.license_key);
       }catch(e){}
       updateProUI();
       if(data.auto_linked)showToast('🔗 Pro license auto-linked to your account!');
@@ -12138,6 +12138,7 @@ function linkLocalLicenseToAccount(key){
   })
   .then(function(r){var s=r.status;return r.json().then(function(d){return{status:s,data:d};});})
   .then(function(res){
+    if(getAuthToken()!==token)return;
     if(res.status===200&&res.data.success){
       showToast('🔗 License linked to your account!');
     } else if(res.status===403&&res.data&&res.data.code==='email_mismatch'){
