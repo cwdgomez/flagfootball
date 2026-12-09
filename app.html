@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.43.0/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.46.0/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
 <style>
 :root{
   --p:#CC0000;--p2:#880000;--s:#FFD700;--s2:#B8860B;
@@ -11785,13 +11785,36 @@ var AUTH_SESSION=null;
 var AUTH_MKT_OPT_IN=false; // tracks marketing checkbox state in auth modal
 
 /* ── INIT ── */
+// Keep Supabase's exclusive browser lock. Firefox can report the SDK's
+// normal non-blocking refresh miss as a page error when it throws inside
+// the Web Locks callback. Raise the SDK's timeout signal after it returns.
+function withSupabaseAuthLock(sdkLock){
+  var unavailable={};
+  return async function(name,acquireTimeout,run){
+    if(acquireTimeout!==0)return sdkLock(name,acquireTimeout,run);
+    var result=await navigator.locks.request(name,{mode:'exclusive',ifAvailable:true},function(lock){
+      return lock?run():unavailable;
+    });
+    if(result===unavailable){
+      var timeoutError=new Error('Supabase auth lock not immediately available');
+      timeoutError.isAcquireTimeout=true;
+      throw timeoutError;
+    }
+    return result;
+  };
+}
+
 function initSupabaseAuth(){
   try{
     if(typeof window.supabase==='undefined'||!window.supabase.createClient){
       console.warn('Supabase JS SDK not loaded — auth disabled');
       return;
     }
-    sbClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+    var sdk=window.supabase;
+    var authOptions=typeof sdk.navigatorLock==='function'&&navigator.locks&&
+      typeof navigator.locks.request==='function'
+      ? {auth:{lock:withSupabaseAuthLock(sdk.navigatorLock)}} : undefined;
+    sbClient=sdk.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,authOptions);
 
     // Listen for auth state changes (sign-in, sign-out, token refresh)
     sbClient.auth.onAuthStateChange(function(event,session){
@@ -12687,7 +12710,7 @@ function syncPlaysIfNeeded(){
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&timerRunning){try{_lastTickSec=-1;tickTimer();}catch(e){}}});
 /* If the app was launched offline the Supabase SDK <script> never loaded and sbClient is null.
    Load it on demand when connectivity returns so the restored session can drain the outbox. */
-var SUPABASE_SDK_URL='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.43.0/dist/umd/supabase.min.js';
+var SUPABASE_SDK_URL='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.46.0/dist/umd/supabase.min.js';
 function ensureAuthClient(){
   if(sbClient)return Promise.resolve(true);
   if(typeof window.supabase!=='undefined'&&window.supabase.createClient){try{initSupabaseAuth();}catch(e){}return Promise.resolve(!!sbClient);}
