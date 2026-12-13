@@ -5,6 +5,7 @@ const path = require('node:path');
 test.use({ serviceWorkers: 'block' });
 const app = readFileSync(path.join(__dirname, '..', 'app.html'), 'utf8');
 const origin = 'https://season-fixture.example.test';
+const storage = readFileSync(path.join(__dirname, '..', 'account-storage.js'), 'utf8');
 const game = (changes={}) => ({
   id: 1765642800000, team: 'River & Oak', opp: 'St. John’s', date: '2025-12-13', us: 24, them: 18,
   quarters: 4, qb: "D'Angelo", qbs: ["D'Angelo", 'Sam & Riley'],
@@ -20,6 +21,7 @@ async function open(page, setup={}) {
   page.on('pageerror', error=>errors.push(error.message));
   await page.route('**/*', async route => {
     const req=route.request(), url=new URL(req.url());
+    if(url.origin===origin && url.pathname==='/account-storage.js')return route.fulfill({contentType:'application/javascript',body:storage});
     if(url.origin===origin && url.pathname==='/app.html')return route.fulfill({contentType:'text/html; charset=utf-8',body:app});
     if(url.origin==='https://api.cgmaxfftp.com' && url.pathname===backupPath){
       requests.push({method:req.method(),data:req.method()==='POST'?req.postDataJSON():null});
@@ -28,10 +30,10 @@ async function open(page, setup={}) {
     }
     return route.abort();
   });
-  await page.addInitScript(()=>localStorage.setItem('ff_onboarded','1'));
+  await page.addInitScript(()=>localStorage.setItem('fftp-v2:guest:ff_onboarded','1'));
   await page.goto(origin+'/app.html', {waitUntil:'load'});
   await page.evaluate(records=>{
-    if(records)localStorage.setItem(LS_KEY,JSON.stringify(records));
+    if(records)ffStore.setItem(LS_KEY,JSON.stringify(records));
     openSeason('setup');
     const welcome=document.getElementById('code-gate');
     if(welcome)welcome.style.display='none';
@@ -44,7 +46,7 @@ async function importFile(page, value) {
     buffer:Buffer.from(JSON.stringify(value)),
   });
 }
-async function local(page){return page.evaluate(()=>JSON.parse(localStorage.getItem(LS_KEY)||'[]'));}
+async function local(page){return page.evaluate(()=>JSON.parse(ffStore.getItem(LS_KEY)||'[]'));}
 const summary=page=>page.locator('#sl-games .ghc-result');
 async function pretendSignedIn(page){
   await page.evaluate(()=>{
@@ -203,7 +205,7 @@ test('a storage failure does not display a success or finalize an edit',async({p
     SYNC_ENGINE.queueChange=(...args)=>fixtureQueued.push(args);
     const old=Storage.prototype.setItem;
     Storage.prototype.setItem=function(k,v){
-      if(k===LS_KEY)throw new DOMException('fixture only','QuotaExceededError');
+      if(k==='fftp-v2:guest:'+LS_KEY)throw new DOMException('fixture only','QuotaExceededError');
       return old.call(this,k,v);
     };
   });
@@ -276,7 +278,7 @@ test('the JSON export round-trips into an isolated browser with no data loss',as
   const exported=await page.evaluate(async()=>JSON.parse(await fixtureExport));
   expect(exported.season).toHaveLength(1);
   expect(exported.season[0]).toMatchObject(game());
-  await page.evaluate(()=>{localStorage.removeItem(LS_KEY);renderSeasonScreen();});
+  await page.evaluate(()=>{ffStore.removeItem(LS_KEY);renderSeasonScreen();});
   await importFile(page,exported);
   await page.locator('#sheet-ok').click();
   await expect(summary(page)).toHaveText('W 24–18');

@@ -1037,6 +1037,12 @@
         </div>
     </div>
 
+    <script src="./account-storage.js"></script>
+    <script>
+      const ffScope = FFTPAccountStorage.active();
+      const ffStore = FFTPAccountStorage.open(ffScope);
+      FFTPAccountStorage.watch(ffScope, () => { document.body.hidden = true; window.location.reload(); });
+    </script>
     <script>
         // XSS escaping utility
         function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
@@ -1063,7 +1069,7 @@
         }
 
         function checkProStatus() {
-            const isPro = localStorage.getItem('ff_pro_v1') === 'unlocked';
+            const isPro = ffStore.getItem('ff_pro_v1') === 'unlocked';
             state.isPro = isPro;
 
             if (!isPro) {
@@ -1144,8 +1150,8 @@
             // Resolve active team name from ff_teams_v1 (same structure as app.html)
             let userTeam = 'My Team';
             try {
-              const activeId = localStorage.getItem('ff_active_team') || 'default';
-              const teams = JSON.parse(localStorage.getItem('ff_teams_v1') || '[]');
+              const activeId = ffStore.getItem('ff_active_team') || 'default';
+              const teams = JSON.parse(ffStore.getItem('ff_teams_v1') || '[]');
               const activeTeam = teams.find(t => t.id === activeId);
               if (activeTeam && activeTeam.name) userTeam = activeTeam.name;
             } catch(e) {}
@@ -1270,11 +1276,11 @@
         }
 
         function saveTournament() {
-            localStorage.setItem('ff_tournament_active', JSON.stringify(state.tournament));
+            ffStore.setItem('ff_tournament_active', JSON.stringify(state.tournament));
         }
 
         function loadTournament() {
-            const saved = localStorage.getItem('ff_tournament_active');
+            const saved = ffStore.getItem('ff_tournament_active');
             if (saved) {
                 state.tournament = JSON.parse(saved);
                 state.teamNames = state.tournament.teams;
@@ -1524,7 +1530,7 @@
         }
 
         function renderHistory() {
-            const historyData = JSON.parse(localStorage.getItem('ff_tournaments') || '[]');
+            const historyData = JSON.parse(ffStore.getItem('ff_tournaments') || '[]');
             const historySection = document.getElementById('historySection') || document.getElementById('historySection2');
 
             if (historyData.length === 0) {

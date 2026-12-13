@@ -4,7 +4,7 @@
 
 // Format: 'fftp-vN::YYYY-MM-DD' — auto-bumped by scripts/bump-sw-version.js on every push.
 // Keep this single line on its own; CI parses it with a regex.
-const CACHE_VERSION = 'fftp-v17::2026-12-13';
+const CACHE_VERSION = 'fftp-v18::2026-12-13';
 const FONT_CACHE    = 'fftp-fonts-v1';  // Separate long-lived cache for Google Fonts
 const LIB_CACHE     = 'fftp-libs-v1';   // Pinned third-party libs (Supabase SDK) so offline launches still get auth/sync
 const OFFLINE_URL   = './app.html';
@@ -13,11 +13,13 @@ const OFFLINE_URL   = './app.html';
 // cached, so an offline PWA launch had no auth client and every change that session was never
 // queued for cloud sync. Keep the version in step with app.html / statcoach.html / auth-callback.html.
 const PRECACHE_LIBS = [
+  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.46.0/dist/umd/supabase.min.js',
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.43.0/dist/umd/supabase.min.js',
 ];
 
 const PRECACHE_ASSETS = [
   './app.html',
+  './account-storage.js',
   './parent.html',
   './index.html',
   './manifest.json',
