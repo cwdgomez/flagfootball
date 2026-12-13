@@ -3924,7 +3924,7 @@ function finalizeGame(){
   // Build and save game record
   var rec=buildGameRecord(us,them);
   var mvps=rec.mvps,playerStats=rec.playerStats,game=rec.game;
-  var games=loadSeason();games.unshift(game);saveSeason(games);
+  var games=loadSeason();games.unshift(game);if(!saveSeason(games))return;
   markGameFinalized();
   showToast('🏁 Game saved to Season!');
   vibe([30,15,30,15,50]);
@@ -4512,14 +4512,104 @@ function loadNotes(){
 
 /* ── SEASON / localStorage ── */
 var LS_KEY='ff_season_v1';
-function loadSeason(){try{return JSON.parse(localStorage.getItem(LS_KEY))||[];}catch(e){return[];}}
-function saveSeason(games){
-  try{localStorage.setItem(LS_KEY,JSON.stringify(games));}
-  catch(e){
-    console.warn('saveSeason failed:',e);
-    if(e&&(e.name==='QuotaExceededError'||e.name==='NS_ERROR_DOM_QUOTA_REACHED')){
-      showToast('⚠️ Storage full — season not saved. Export a backup then clear old data in Settings.');
+// Season files and synced records are data, not HTML or executable UI handlers.
+var SEASON_STAT_FIELDS=['catches','tds','flags','ints','conv','qbTDs','qbInts','qbConvs','fumbles','blocks','snapO','snapD','score'];
+function seasonMap(v){return v!==null&&typeof v==='object'&&!Array.isArray(v);}
+function seasonText(v,max){
+  if(v==null)return '';
+  if(typeof v!=='string'||v.length>max||/[\u0000\r\n]/.test(v))throw new Error('Invalid text');
+  return v;
+}
+function seasonNumber(v,min,max){
+  if(typeof v==='string'&&/^-?\d{1,16}$/.test(v.trim()))v=Number(v);
+  if(!Number.isSafeInteger(v)||v<min||v>max)throw new Error('Invalid number');
+  return v;
+}
+function seasonPlayerName(v){
+  var name=seasonText(v,512);
+  if(!name.trim()||name in Object.prototype)throw new Error('Invalid player name');
+  return name;
+}
+function seasonPlayerList(v){
+  if(v==null)return [];
+  if(!Array.isArray(v))throw new Error('Invalid player list');
+  return v.map(seasonPlayerName);
+}
+function normalizeSeasonGame(g){
+  if(!seasonMap(g))throw new Error('Invalid game');
+  var date=seasonText(g.date,10);
+  if(date&&(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date+'T12:00:00Z'))||new Date(date+'T12:00:00Z').toISOString().slice(0,10)!==date))throw new Error('Invalid game date');
+  var ps=Object.create(null);
+  if(g.playerStats!=null&&!seasonMap(g.playerStats))throw new Error('Invalid player stats');
+  Object.keys(g.playerStats||{}).forEach(function(name){
+    var raw=g.playerStats[name];
+    if(!seasonMap(raw))throw new Error('Invalid player stats');
+    var st={};
+    SEASON_STAT_FIELDS.forEach(function(k){
+      if(raw[k]!=null)st[k]=seasonNumber(raw[k],k==='score'?-100000000:0,k==='score'?100000000:1000000);
+    });
+    ps[seasonPlayerName(name)]=st;
+  });
+  var out={id:seasonNumber(g.id,1,Number.MAX_SAFE_INTEGER),date:date,team:seasonText(g.team,512),opp:seasonText(g.opp,512),
+    us:seasonNumber(g.us,0,1000000),them:seasonNumber(g.them,0,1000000),qb:g.qb?seasonPlayerName(g.qb):null,
+    mvp:g.mvp?seasonPlayerName(g.mvp):'',playerStats:ps,absent:seasonPlayerList(g.absent)};
+  if(g.qbs!=null){
+    if(!Array.isArray(g.qbs))throw new Error('Invalid QB list');
+    // Older games can have a null entry when no quarterback was selected.
+    out.qbs=seasonPlayerList(g.qbs.filter(function(name){return name!=null&&name!=='';}));
+  }
+  if(g.quarters!=null)out.quarters=seasonNumber(g.quarters,1,99);
+  if(g.qbHistory!=null){
+    if(!Array.isArray(g.qbHistory))throw new Error('Invalid QB history');
+    out.qbHistory=g.qbHistory.map(function(entry){
+      if(!seasonMap(entry))throw new Error('Invalid QB history');
+      return {from:entry.from?seasonPlayerName(entry.from):null,to:seasonPlayerName(entry.to),q:seasonNumber(entry.q,1,99),ts:seasonNumber(entry.ts,0,Number.MAX_SAFE_INTEGER)};
+    });
+  }
+  ['updatedAt','penUs','penThem'].forEach(function(k){
+    if(g[k]!=null)out[k]=seasonNumber(g[k],0,Number.MAX_SAFE_INTEGER);
+  });
+  return out;
+}
+function normalizeSeasonRecords(records,strict){
+  if(!Array.isArray(records))throw new Error('Expected a list of season games.');
+  var games=[],seen=new Set();
+  records.forEach(function(raw,i){
+    try{
+      var game=normalizeSeasonGame(raw);
+      if(seen.has(game.id))throw new Error('Duplicate game ID');
+      seen.add(game.id);games.push(game);
+    }catch(e){
+      if(strict)throw new Error('Game '+(i+1)+' has invalid or duplicate data.');
     }
+  });
+  return games;
+}
+function parseSeasonBackup(data){
+  return normalizeSeasonRecords(seasonMap(data)?data.season:data,true);
+}
+function readSeasonRecords(strict){return normalizeSeasonRecords(JSON.parse(localStorage.getItem(LS_KEY)||'[]'),strict);}
+function loadSeason(){
+  try{return readSeasonRecords(false);}
+  catch(e){return [];}
+}
+function saveSeason(games,replaceConfirmed){
+  try{
+    if(!replaceConfirmed){
+      try{readSeasonRecords(true);}
+      catch(e){showToast('Season contains unreadable data. Restore a verified backup before editing.');return false;}
+    }
+    var valid;
+    try{valid=normalizeSeasonRecords(games,true);}
+    catch(e){showToast('Season not saved: '+e.message);return false;}
+    localStorage.setItem(LS_KEY,JSON.stringify(valid));
+    return true;
+  }catch(e){
+    console.warn('saveSeason failed:',e);
+    showToast(e&&(e.name==='QuotaExceededError'||e.name==='NS_ERROR_DOM_QUOTA_REACHED')
+      ?'⚠️ Storage full — season not saved. Export a backup then clear old data in Settings.'
+      :'Season not saved. Check storage and try again.');
+    return false;
   }
 }
 
@@ -4529,7 +4619,7 @@ function endAndSave(){
   var them=G.scores.them.reduce(function(a,b){return a+b;},0);
   var rec=buildGameRecord(us,them);
   var mvps=rec.mvps,playerStats=rec.playerStats,game=rec.game;
-  var games=loadSeason();games.unshift(game);saveSeason(games);
+  var games=loadSeason();games.unshift(game);if(!saveSeason(games))return;
   markGameFinalized();
   showToast('✅ Game saved!');
   // Show recap card for Pro users, then open Season
@@ -5290,21 +5380,28 @@ function renderSeasonScreen(){
         +'</div>'
         +'<div style="display:flex;align-items:center;gap:6px">'
           +'<div class="ghc-result '+result+'">'+(result==='win'?'W':result==='loss'?'L':'T')+' '+g.us+'–'+g.them+'</div>'
-          +'<button type="button" class="ghc-cards" onclick="openSeasonRecap('+g.id+',event)" title="Share game recap"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8\"/><polyline points=\"16 6 12 2 8 6\"/><line x1=\"12\" y1=\"2\" x2=\"12\" y2=\"15\"/></svg></button>'
-          +'<button type="button" class="ghc-cards" onclick="openStatCards('+g.id+',event)" title="Player stat cards"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><line x1=\"18\" y1=\"20\" x2=\"18\" y2=\"10\"/><line x1=\"12\" y1=\"20\" x2=\"12\" y2=\"4\"/><line x1=\"6\" y1=\"20\" x2=\"6\" y2=\"14\"/></svg></button>'
-          +'<button type="button" class="ghc-edit" onclick="openEditGame('+g.id+',event)" title="Edit stats"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7\"/><path d=\"M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z\"/></svg></button>'
-          +'<button type="button" class="ghc-del" onclick="deleteGame('+g.id+',event)"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polyline points=\"3 6 5 6 21 6\"/><path d=\"M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6\"/><path d=\"M10 11v6M14 11v6\"/></svg></button>'
+          +'<button type="button" class="ghc-cards" data-season-action="recap" title="Share game recap"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8\"/><polyline points=\"16 6 12 2 8 6\"/><line x1=\"12\" y1=\"2\" x2=\"12\" y2=\"15\"/></svg></button>'
+          +'<button type="button" class="ghc-cards" data-season-action="stats" title="Player stat cards"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><line x1=\"18\" y1=\"20\" x2=\"18\" y2=\"10\"/><line x1=\"12\" y1=\"20\" x2=\"12\" y2=\"4\"/><line x1=\"6\" y1=\"20\" x2=\"6\" y2=\"14\"/></svg></button>'
+          +'<button type="button" class="ghc-edit" data-season-action="edit" title="Edit stats"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7\"/><path d=\"M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z\"/></svg></button>'
+          +'<button type="button" class="ghc-del" data-season-action="delete"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polyline points=\"3 6 5 6 21 6\"/><path d=\"M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6\"/><path d=\"M10 11v6M14 11v6\"/></svg></button>'
         +'</div>'
       +'</div></div>';
   }).join('');
-  document.getElementById('sl-games').innerHTML=gamesHtml;
+  var gameList=document.getElementById('sl-games');
+  gameList.innerHTML=gamesHtml;
+  var actions={recap:openSeasonRecap,stats:openStatCards,edit:openEditGame,delete:deleteGame};
+  gameList.querySelectorAll('.game-hist-card').forEach(function(card,i){
+    card.querySelectorAll('[data-season-action]').forEach(function(button){
+      button.addEventListener('click',function(e){actions[button.dataset.seasonAction](games[i].id,e);});
+    });
+  });
 }
 
 function deleteGame(id,ev){
   if(ev&&ev.stopPropagation)ev.stopPropagation();
   var gm=loadSeason().filter(function(g){return g.id===id;})[0];
   appConfirm({title:'Delete this game?',body:gm?('vs '+(gm.opp||'Opponent')+' · '+gm.us+'–'+gm.them+(gm.date?' · '+gm.date:'')):'',ok:'Delete',danger:true,icon:'trash'}).then(function(yes){if(!yes)return;
-    saveSeason(loadSeason().filter(function(g){return g.id!==id;}));
+    if(!saveSeason(loadSeason().filter(function(g){return g.id!==id;})))return;
     renderSeasonScreen();
   });
 }
@@ -5714,7 +5811,7 @@ function saveEditedGame(){
   game.mvp=topPlayer;
 
   games[gameIdx]=game;
-  saveSeason(games);
+  if(!saveSeason(games))return;
   closeEditGame();
   renderSeasonScreen();
   showToast('✅ Game updated!');
@@ -5738,7 +5835,7 @@ function resendRecapForEditedGame(){
 
 function exportSeason(){
   try{
-    var data={season:loadSeason(),exported:new Date().toISOString(),team:G.team||'My Team'};
+    var data={season:readSeasonRecords(true),exported:new Date().toISOString(),team:G.team||'My Team'};
     var blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
     var url=URL.createObjectURL(blob);
     var a=document.createElement('a');a.href=url;a.download='season-'+new Date().toISOString().split('T')[0]+'.json';a.click();URL.revokeObjectURL(url);
@@ -5747,14 +5844,15 @@ function exportSeason(){
 }
 function importSeason(event){
   var file=event.target.files[0];if(!file)return;
+  var targetKey=LS_KEY;
   var reader=new FileReader();
   reader.onload=async function(e){
     try{
-      var data=JSON.parse(e.target.result);
-      var games=data.season||data;
-      if(!Array.isArray(games))throw new Error('Invalid format');
+      var games=parseSeasonBackup(JSON.parse(e.target.result));
+      if(targetKey!==LS_KEY)throw new Error('The active team changed. Select the file again.');
       if(!(await appConfirm({title:'Import '+games.length+' game'+(games.length===1?'':'s')+'?',body:'This replaces the current season history on this device.',ok:'Import',gold:true,icon:'clipboard'})))return;
-      saveSeason(games);renderSeasonScreen();showToast('Imported '+games.length+' games');
+      if(targetKey!==LS_KEY)throw new Error('The active team changed. Select the file again.');
+      if(saveSeason(games,true)){renderSeasonScreen();showToast('Imported '+games.length+' games');}
     }catch(err){alert('Import failed: '+err.message);}
   };
   reader.readAsText(file);
@@ -5767,8 +5865,10 @@ var BACKUP_URL='https://api.cgmaxfftp.com/api/backup-season';
 function cloudBackup(){
   var token=getAuthToken();
   if(!token){showToast('❌ Sign in required for cloud backup');return;}
-  var season=loadSeason();
-  if(!season||!season.length){showToast('⚠️ No season data to backup');return;}
+  var season;
+  try{season=readSeasonRecords(true);}
+  catch(e){showToast('⚠️ Backup stopped: season contains unreadable data.');return;}
+  if(!season.length){showToast('⚠️ No season data to backup');return;}
   var backupData={season:season,team:getActiveTeamName(),teamId:ACTIVE_TEAM_ID,exported:new Date().toISOString()};
   showToast('☁️ Uploading backup…');
   fetch(BACKUP_URL,{
@@ -5792,20 +5892,23 @@ function cloudBackup(){
 function cloudRestore(){
   var token=getAuthToken();
   if(!token){showToast('❌ Sign in required for cloud restore');return;}
+  var targetKey=LS_KEY;
   showToast('☁️ Fetching backup…');
   fetch(BACKUP_URL,{headers:{'Authorization':'Bearer '+token}})
   .then(function(r){return r.json();})
   .then(function(data){
     if(!data.success){showToast('❌ '+(data.error||'Restore failed'));return;}
     if(!data.found){showToast('⚠️ No cloud backup found for this license');return;}
-    var bd=data.backup_data;
-    if(!bd){showToast('⚠️ Backup record is empty or malformed');return;}
-    var games=bd.season||bd;
-    if(!Array.isArray(games)||!games.length){showToast('⚠️ Backup is empty');return;}
+    var games;
+    try{games=parseSeasonBackup(data.backup_data);}
+    catch(e){showToast('⚠️ Restore stopped: '+e.message);return;}
+    if(!games.length){showToast('⚠️ Backup is empty');return;}
+    if(targetKey!==LS_KEY){showToast('Active team changed. Start the restore again.');return;}
     var when=data.updated_at?new Date(data.updated_at).toLocaleDateString():'unknown date';
     return appConfirm({title:'Restore cloud backup?',body:games.length+' game'+(games.length===1?'':'s')+' from '+when+'. This replaces the season history on this device.',ok:'Restore',gold:true,icon:'cloud'}).then(function(yes){
     if(!yes)return;
-    saveSeason(games);
+    if(targetKey!==LS_KEY){showToast('Active team changed. Start the restore again.');return;}
+    if(!saveSeason(games,true))return;
     renderSeasonScreen();
     showToast('✅ Restored '+games.length+' games from cloud!');
     });
@@ -12641,12 +12744,13 @@ saveRosterData=function(roster){
 };
 
 var _origSaveSeason=saveSeason;
-saveSeason=function(games){
-  _origSaveSeason(games);
-  // season sync is Pro-only
+saveSeason=function(games,replaceConfirmed){
+  if(!_origSaveSeason(games,replaceConfirmed))return false;
+  // Queue only the validated payload after local storage succeeds.
   if(syncOwnerId()&&isPro()&&typeof ACTIVE_TEAM_ID!=='undefined'&&ACTIVE_TEAM_ID){
-    SYNC_ENGINE.queueChange(ACTIVE_TEAM_ID,'season',games);
+    SYNC_ENGINE.queueChange(ACTIVE_TEAM_ID,'season',loadSeason());
   }
+  return true;
 };
 
 var _origSaveTeamColors=saveTeamColors;
