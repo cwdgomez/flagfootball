@@ -13,7 +13,8 @@ const OFFLINE_URL   = './app.html';
 // cached, so an offline PWA launch had no auth client and every change that session was never
 // queued for cloud sync. Keep the version in step with app.html / statcoach.html / auth-callback.html.
 const PRECACHE_LIBS = [
-  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.43.0/dist/umd/supabase.min.js',
+  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.46.0/dist/umd/supabase.min.js', // app.html
+  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.43.0/dist/umd/supabase.min.js', // statcoach.html, auth-callback.html
 ];
 
 const PRECACHE_ASSETS = [

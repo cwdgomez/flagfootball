@@ -170,29 +170,35 @@ p a,li a,.sec a,.form-footer a,label a{text-decoration:underline !important;text
   <!-- SECTION 1: PURPOSE -->
   <div class="sec">
     <div class="sec-title">1. Purpose of This Form</div>
-    <p>CGMax FFTP — Flag Football Tracker Pro allows coaches to associate a player photo with each athlete's profile within the app. This form authorizes the collection and use of your child's photograph for the purposes described below.</p>
+    <p>CGMax FFTP — Flag Football Tracker Pro is the app your child's coach uses to track game statistics and playing time. This form authorizes two things: (1) the use of your child's photograph in the app, and (2) the use of your email address to send you your own child's game recaps and season report card. Both are described below.</p>
     <p>By signing this form, you provide informed consent as required under the Children's Online Privacy Protection Act (COPPA) and applicable state privacy laws.</p>
   </div>
 
   <!-- SECTION 2: HOW PHOTOS ARE USED -->
   <div class="sec">
-    <div class="sec-title">2. How Photos Are Used</div>
-    <p>Your child's photo will <strong>only</strong> be used for:</p>
+    <div class="sec-title">2. How the Photo and Your Email Are Used</div>
+    <p>Your child's photo will be used for:</p>
     <ul>
-      <li>Displaying the player's profile image within the CGMax FFTP coaching app on the coach's personal device</li>
-      <li>Appearing on digitally generated game scorecards and stat summaries viewable only by the coaching staff</li>
-      <li>If uploaded through this form, securely submitted via HTTPS to ITCC LLC's backend, stored in an access-controlled database, and a confirmation notification sent to the coaching staff</li>
+      <li>Displaying the player's profile image within the CGMax FFTP coaching app on the coach's devices</li>
+      <li>Appearing on game summaries, stat cards, and season cards generated in the app, which the coach can view, save, or share with team families and coaching staff</li>
+      <li>If uploaded through this form: securely submitted via HTTPS to ITCC LLC's backend, stored in an access-controlled database, delivered to your coach's app, and included in the recap emails sent to you</li>
+    </ul>
+    <p>Your email address will be used to send you:</p>
+    <ul>
+      <li>A confirmation copy of this form</li>
+      <li>A short recap of your own child's game after each game the coach saves, and an end-of-season report card. These go only to you — other families do not receive your child's recap.</li>
+      <li>The written recaps are drafted by an AI service (Anthropic's Claude) from your child's first name, last initial, and game statistics. Photos, your name, and your email address are never sent to the AI service.</li>
     </ul>
     <div class="legal-box">
-      <p><strong>Photos will NOT be:</strong> shared on social media, used for advertising or marketing, sold to third parties, or made publicly accessible in any way. If you upload a photo through this form, it is stored in a secure, access-controlled database linked exclusively to the team's licensed coach — no other coaches, users, or third parties can access it.</p>
+      <p><strong>ITCC LLC will NOT:</strong> post photos publicly, use them for advertising or marketing, or sell them to third parties. The public live scoreboard link never shows photos. A photo uploaded through this form is stored in a secure, access-controlled database and released only to the coach account this form link belongs to. The coach may share the team roster, including photos, with assistant coaches of the same team, and is responsible for not posting player photos or cards publicly without your permission.</p>
     </div>
   </div>
 
   <!-- SECTION 3: DATA STORAGE & SECURITY -->
   <div class="sec">
     <div class="sec-title">3. Data Storage &amp; Security</div>
-    <p>Player photos added directly through the app are stored in the web browser's local storage on the coach's personal device. Photos uploaded through this consent form are resized to a maximum of 800 pixels, then submitted via encrypted HTTPS to ITCC LLC's secure serverless backend and stored in a cloud database (Supabase) protected by Row Level Security — meaning only the licensed Pro coach linked to this team can access the photo. No other users, coaches, or third parties have access. An email notification is simultaneously sent to the coaching staff as a backup record of the consent submission.</p>
-    <p>The coach is responsible for maintaining the physical security of their device. Photos can be deleted at any time by removing the player from the roster within the app, by clearing the browser's local storage, or by contacting <a href="mailto:cgmaxfftp@itcc.llc" style="color:var(--gold);text-decoration:none;">cgmaxfftp@itcc.llc</a> to request permanent deletion from the database.</p>
+    <p>Photos uploaded through this form are resized to a maximum of 800 pixels, submitted via encrypted HTTPS to ITCC LLC's secure backend, and stored in a cloud database (Supabase). Our backend releases a photo only to the signed-in coach account this form belongs to; from there it is saved in the coach's app on their devices and synced with their account. We store the player's name, team, season, your email address, and the photo. The other details on this form (age, jersey number, your name, relationship, phone number, and signature) are not kept in our database — they appear only in the confirmation emails sent to you and to the coach as a record of this consent.</p>
+    <p>The coach is responsible for the security of their own devices. To have the photo or your email address removed, tell the coach or contact <a href="mailto:cgmaxfftp@itcc.llc">cgmaxfftp@itcc.llc</a>. We will delete the record from our database, and the coach can remove the photo from their app.</p>
   </div>
 
   <!-- SECTION 4: COPPA COMPLIANCE -->
@@ -201,7 +207,7 @@ p a,li a,.sec a,.form-footer a,label a{text-decoration:underline !important;text
     <p>CGMax FFTP does not knowingly collect personal information from children under 13 without verifiable parental consent. This form serves as that verifiable consent. By signing below, you confirm that:</p>
     <ul>
       <li>You are the parent or legal guardian of the named child</li>
-      <li>You understand how the photo will be used and stored</li>
+      <li>You understand how the photo and your email address will be used and stored</li>
       <li>You have the legal authority to provide this consent</li>
       <li>The child is a participant on the team identified in this form</li>
     </ul>
@@ -214,6 +220,7 @@ p a,li a,.sec a,.form-footer a,label a{text-decoration:underline !important;text
     <ul>
       <li>Request to see the photo currently stored in the app</li>
       <li>Request immediate deletion of the photo at any time</li>
+      <li>Ask to stop receiving recap emails at any time by emailing <a href="mailto:cgmaxfftp@itcc.llc">cgmaxfftp@itcc.llc</a></li>
       <li>Decline to sign this form — your child may still fully participate on the team without a profile photo</li>
     </ul>
     <p style="margin-top:8px;font-size:13px;color:var(--dimmer);">This consent is valid for the current athletic season only and must be renewed for subsequent seasons.</p>
@@ -266,6 +273,7 @@ p a,li a,.sec a,.form-footer a,label a{text-decoration:underline !important;text
       <div class="field">
         <label for="f-email">Email Address *</label>
         <input type="email" id="f-email" placeholder="you@example.com" required>
+        <div style="font-size:12px;color:var(--dimmer);margin-top:4px;">Used for your confirmation copy and your child's game recaps and season report card.</div>
       </div>
       <div class="field">
         <label for="f-phone">Phone Number</label>
@@ -277,7 +285,7 @@ p a,li a,.sec a,.form-footer a,label a{text-decoration:underline !important;text
   <!-- SECTION 7: PLAYER PHOTO (OPTIONAL) -->
   <div class="sec">
     <div class="sec-title">7. Player Photo <span class="photo-optional">Optional</span></div>
-    <p>Upload a recent photo of your child (e.g. their league photo from last season). This photo will be used as their player profile image within the coaching app only.</p>
+    <p>Upload a recent photo of your child (e.g. their league photo from last season). This photo will be used as their player profile image in the coaching app and on the player cards and recap emails described above.</p>
     <p style="font-size:12px;color:var(--dimmer);margin-top:4px;">Photos are resized to 800px max and stored securely. You may skip this step — the coach can also take a photo during practice.</p>
 
     <div class="photo-upload-area">
@@ -305,7 +313,7 @@ p a,li a,.sec a,.form-footer a,label a{text-decoration:underline !important;text
     </div>
     <div class="check-row">
       <input type="checkbox" id="c-consent" required>
-      <label for="c-consent">I grant permission for my child's photograph to be taken and used within the CGMax FFTP app as described in this form.</label>
+      <label for="c-consent">I grant permission for my child's photograph to be used within the CGMax FFTP app, and for game recaps and a season report card for my child to be emailed to me, as described in this form.</label>
     </div>
     <div class="check-row">
       <input type="checkbox" id="c-revoke" required>

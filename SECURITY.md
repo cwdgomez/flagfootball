@@ -40,11 +40,11 @@ This policy covers:
 - The CGMax FFTP web application (app.html and all associated pages)
 - The Vercel serverless backend API endpoints
 - Authentication and authorization flows
-- Data storage and transmission (Supabase, Stripe webhooks, cloud sync)
+- Data storage and transmission (Supabase, Stripe webhooks, cloud sync, parent consent forms, AI recap and report-card emails)
 
 Out of scope:
 
-- Third-party services (Supabase, Stripe, Vercel, GitHub Pages, Resend) — report vulnerabilities in those services directly to their respective security teams.
+- Third-party services (Supabase, Stripe, Vercel, GitHub Pages, Resend, Anthropic, Upstash) — report vulnerabilities in those services directly to their respective security teams.
 - Social engineering attacks against ITCC LLC staff.
 
 ## Safe Harbor
