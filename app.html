@@ -1042,6 +1042,90 @@ body.bx-look:not(.light-mode):not(.sun-mode){
 }
 body.bx-look:not(.light-mode):not(.sun-mode) .app-header{background:var(--dark2);border-bottom:1px solid var(--dark5);box-shadow:none;}
 body.bx-look:not(.light-mode):not(.sun-mode) #grid-bg{display:none;}
+/* ── NEW LOOK step 3: Broadcast layout — score bar, bottom tabs, flat cards. Preview only. ── */
+body.bx-look:not(.light-mode):not(.sun-mode){--bx-acc:var(--score-txt,var(--s));--bx-line:#2B303A;}
+/* sign-in gate + setup */
+body.bx-look:not(.light-mode):not(.sun-mode) .gate-screen{background:var(--dark);}
+body.bx-look:not(.light-mode):not(.sun-mode) .gate-card{background:var(--dark2);border-color:var(--bx-line);box-shadow:none;}
+body.bx-look:not(.light-mode):not(.sun-mode) .gate-brand,body.bx-look:not(.light-mode):not(.sun-mode) .gate-sub{letter-spacing:2px;}
+body.bx-look:not(.light-mode):not(.sun-mode) .gate-title{letter-spacing:.5px;}
+body.bx-look:not(.light-mode):not(.sun-mode) #screen-setup{background:none !important;}
+body.bx-look:not(.light-mode):not(.sun-mode) .setup-card{background:var(--dark2);border:1px solid var(--bx-line) !important;box-shadow:none;}
+body.bx-look:not(.light-mode):not(.sun-mode) .setup-title{text-shadow:none;letter-spacing:.5px;}
+body.bx-look:not(.light-mode):not(.sun-mode) .setup-brand,body.bx-look:not(.light-mode):not(.sun-mode) .setup-tagline{letter-spacing:2px;}
+body.bx-look:not(.light-mode):not(.sun-mode) .fg label,body.bx-look:not(.light-mode):not(.sun-mode) .setup-section-lbl{letter-spacing:1.2px;font-size:12px;}
+body.bx-look:not(.light-mode):not(.sun-mode) .fg input,body.bx-look:not(.light-mode):not(.sun-mode) .fg select{background:var(--dark4);border-color:var(--bx-line);border-radius:12px;}
+body.bx-look:not(.light-mode):not(.sun-mode) .btn-kickoff{background:var(--bx-acc) !important;color:#0B0C0F !important;box-shadow:none !important;font-size:20px;letter-spacing:1px;min-height:56px;}
+/* score bar: header + scoreboard read as one block */
+body.bx-look:not(.light-mode):not(.sun-mode) .app-header{background:var(--dark2) !important;border-bottom:1px solid var(--bx-line);box-shadow:none;padding:10px 12px;}
+body.bx-look:not(.light-mode):not(.sun-mode) .hdr-left{display:none;}
+body.bx-look:not(.light-mode):not(.sun-mode) .hdr-center{padding:0;}
+body.bx-look:not(.light-mode):not(.sun-mode) .hdr-right{flex:1 1 auto;justify-content:flex-end;}
+body.bx-look:not(.light-mode):not(.sun-mode) .header-team{color:var(--txt);font-size:17px;letter-spacing:.5px;}
+body.bx-look:not(.light-mode):not(.sun-mode) .header-game{letter-spacing:1px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+body.bx-look:not(.light-mode):not(.sun-mode) .hdr-left,body.bx-look:not(.light-mode):not(.sun-mode) .hdr-left>div:last-child{min-width:0;}
+body.bx-look:not(.light-mode):not(.sun-mode) .header-team{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+body.bx-look:not(.light-mode):not(.sun-mode) .hdr-right{flex:0 0 auto;}
+body.bx-look:not(.light-mode):not(.sun-mode) .hdr-center{padding:0 6px;}
+body.bx-look:not(.light-mode):not(.sun-mode) .nq-btn{background:var(--dark4) !important;border-color:transparent !important;color:var(--bx-acc) !important;border-radius:10px;letter-spacing:.5px;}
+body.bx-look:not(.light-mode):not(.sun-mode) .qtimer-wrap{background:var(--dark4);border-color:transparent;border-radius:10px;}
+body.bx-look:not(.light-mode):not(.sun-mode) .auth-hdr-btn,body.bx-look:not(.light-mode):not(.sun-mode) .mode-toggle{background:var(--dark4);border-color:transparent;border-radius:10px;}
+body.bx-look:not(.light-mode):not(.sun-mode) .pro-hdr-btn:not(.unlocked){background:var(--bx-acc);border-radius:10px;}
+body.bx-look:not(.light-mode):not(.sun-mode) .scoreboard{background:var(--dark2) !important;border-bottom:1px solid var(--bx-line);padding:12px;gap:10px;align-items:flex-start;}
+body.bx-look:not(.light-mode):not(.sun-mode) .sc-team{display:grid;align-items:center;column-gap:10px;row-gap:10px;min-width:0;}
+body.bx-look:not(.light-mode):not(.sun-mode) .sc-team.us{grid-template-columns:minmax(0,1fr) auto;}
+body.bx-look:not(.light-mode):not(.sun-mode) .sc-team.them{grid-template-columns:auto minmax(0,1fr);}
+body.bx-look:not(.light-mode):not(.sun-mode) .scoreboard .sc-name{font-family:var(--font-display);font-size:15px;letter-spacing:.5px;color:var(--txt);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+body.bx-look:not(.light-mode):not(.sun-mode) .sc-team.us .sc-name{border-left:5px solid var(--p);padding-left:8px;text-align:left;}
+body.bx-look:not(.light-mode):not(.sun-mode) .sc-team.them .sc-name{order:2;text-align:right;color:var(--dim);}
+body.bx-look:not(.light-mode):not(.sun-mode) .scoreboard .sc-num{font-size:40px;font-variant-numeric:tabular-nums;}
+body.bx-look:not(.light-mode):not(.sun-mode) #sc-us{color:var(--txt) !important;}
+body.bx-look:not(.light-mode):not(.sun-mode) .sc-team.them .sc-num{order:1;color:var(--dim);}
+body.bx-look:not(.light-mode):not(.sun-mode) .sc-btns{grid-column:1 / -1;order:3;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%;margin-top:0;}
+body.bx-look:not(.light-mode):not(.sun-mode) .sb{background:var(--dark4);border-color:transparent;border-radius:10px;padding:0;font-size:12px;color:var(--txt);}
+body.bx-look:not(.light-mode):not(.sun-mode) .sb.p1,body.bx-look:not(.light-mode):not(.sun-mode) .sb.p2{background:var(--dark4);border-color:transparent;color:var(--txt);}
+body.bx-look:not(.light-mode):not(.sun-mode) .sb.un{color:var(--dim);}
+body.bx-look:not(.light-mode):not(.sun-mode) .sc-team.us .sb.td-btn{background:var(--bx-acc) !important;border-color:transparent !important;color:#0B0C0F !important;}
+body.bx-look:not(.light-mode):not(.sun-mode) .sc-team.them .sb.td-btn{background:var(--dark4) !important;border-color:transparent !important;color:var(--txt) !important;}
+body.bx-look:not(.light-mode):not(.sun-mode) .sc-div{font-family:var(--font-ui);font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--bx-acc);background:var(--dark4);border-radius:8px;padding:6px 8px;margin-top:8px;}
+/* penalties, quarter tabs, live + stat coach bars, quick actions */
+body.bx-look:not(.light-mode):not(.sun-mode) .pen-bar{background:transparent;border-bottom:1px solid var(--bx-line);}
+body.bx-look:not(.light-mode):not(.sun-mode) .pen-bar{gap:6px;padding:6px 12px;}
+body.bx-look:not(.light-mode):not(.sun-mode) .pen-team{gap:6px;min-width:0;}
+body.bx-look:not(.light-mode):not(.sun-mode) .pen-label{letter-spacing:.5px;font-size:11px;line-height:1.15;color:var(--dim);white-space:normal;min-width:0;}
+body.bx-look:not(.light-mode):not(.sun-mode) .pen-div{display:none;}
+body.bx-look:not(.light-mode):not(.sun-mode) .pen-btn{border-radius:10px;}
+body.bx-look:not(.light-mode):not(.sun-mode) .qbar{background:var(--dark);border-bottom-color:var(--bx-line);}
+body.bx-look:not(.light-mode):not(.sun-mode) .qtab{letter-spacing:1px;}
+body.bx-look:not(.light-mode):not(.sun-mode) .qtab.active{color:var(--bx-acc);border-bottom-color:var(--bx-acc);}
+body.bx-look:not(.light-mode):not(.sun-mode) .sync-bar,body.bx-look:not(.light-mode):not(.sun-mode) .statcoach-bar{background:var(--dark2);border-color:var(--bx-line);border-radius:12px;}
+body.bx-look:not(.light-mode):not(.sun-mode) #quick-action-strip button{background:var(--dark2) !important;border:1px solid var(--bx-line) !important;border-radius:12px !important;}
+/* bottom tab bar */
+body.bx-look:not(.light-mode):not(.sun-mode) .nav-tabs{position:fixed;left:0;right:0;bottom:0;z-index:95;margin:0;background:var(--dark2);border-top:1px solid var(--bx-line);border-bottom:0;padding:6px 6px calc(8px + env(safe-area-inset-bottom,0px));}
+body.bx-look:not(.light-mode):not(.sun-mode) .nav-tab{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px 2px;border-bottom:0;font-size:11px;font-weight:600;letter-spacing:.3px;text-transform:none;color:var(--dim);min-height:48px;}
+body.bx-look:not(.light-mode):not(.sun-mode) .nav-tab svg{display:block;margin:0;width:22px;height:22px;vertical-align:0;}
+body.bx-look:not(.light-mode):not(.sun-mode) .nav-tab.active{color:var(--bx-acc);}
+body.bx-look:not(.light-mode):not(.sun-mode) .nav-tab .pro-badge{position:absolute;top:0;right:12%;font-size:9px;padding:1px 4px;margin:0;}
+body.bx-look:not(.light-mode):not(.sun-mode) .panel{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px));}
+body.bx-look:not(.light-mode):not(.sun-mode) .undo-toast{bottom:calc(84px + env(safe-area-inset-bottom,0px)) !important;}
+body.bx-look:not(.light-mode):not(.sun-mode) .undo-toast:not(.show){transform:translateX(-50%) translateY(200px);}
+body.bx-look:not(.light-mode):not(.sun-mode) .sync-indicator{bottom:calc(84px + env(safe-area-inset-bottom,0px)) !important;}
+body.bx-look:not(.light-mode):not(.sun-mode) .sync-indicator:not(.show){transform:translateY(200px);opacity:0;}
+/* player list */
+body.bx-look:not(.light-mode):not(.sun-mode) .player-card{background:var(--dark2);border-color:var(--bx-line);border-radius:16px;}
+body.bx-look:not(.light-mode):not(.sun-mode) .player-card.expanded{border-color:var(--bx-acc) !important;}
+body.bx-look:not(.light-mode):not(.sun-mode) .player-header{padding:12px 14px;}
+body.bx-look:not(.light-mode):not(.sun-mode) .pnum{background:transparent !important;color:var(--bx-acc) !important;font-size:20px !important;width:34px;height:34px;justify-content:flex-start;}
+body.bx-look:not(.light-mode):not(.sun-mode) .player-card:not(.is-qb) .jersey-badge{display:none;}
+body.bx-look:not(.light-mode):not(.sun-mode) .pname{font-family:var(--font-body);font-size:16px;font-weight:600;}
+body.bx-look:not(.light-mode):not(.sun-mode) .sp{background:var(--dark4);border-radius:6px;}
+body.bx-look:not(.light-mode):not(.sun-mode) .stat-btns{gap:8px;padding:0 12px 12px;}
+body.bx-look:not(.light-mode):not(.sun-mode) .stb{background:var(--dark4);border-color:var(--bx-line);border-radius:12px;min-height:56px;}
+/* other cards pick up the flat treatment */
+body.bx-look:not(.light-mode):not(.sun-mode) .rot-card,body.bx-look:not(.light-mode):not(.sun-mode) .sc-card{background:var(--dark2);border-color:var(--bx-line);border-radius:16px;}
+body.bx-look:not(.light-mode):not(.sun-mode) .rot-sec-lbl,body.bx-look:not(.light-mode):not(.sun-mode) .season-sec{letter-spacing:1.2px;}
+body.bx-look:not(.light-mode):not(.sun-mode) .rbtn{border-radius:10px;}
+body.bx-look:not(.light-mode):not(.sun-mode) .sheet-btn{background:var(--dark4);border-color:var(--bx-line);}
 .mode-toggle{background:none;border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:5px 9px;
   font-size:16px;cursor:pointer;line-height:1;transition:border-color .2s;}
 .mode-toggle:hover{border-color:rgba(255,255,255,.65);}
@@ -7577,6 +7661,16 @@ function initLook(){
     setTimeout(function(){try{showToast(on?'New look preview is on':'Classic look restored');}catch(e){}},900);
   }
 }
+function lookIsOn(){return document.body.classList.contains('bx-look');}
+function toggleLook(){
+  var on=!lookIsOn();
+  try{if(on)localStorage.setItem(LOOK_KEY,'broadcast');else localStorage.removeItem(LOOK_KEY);}catch(e){}
+  document.body.classList.toggle('bx-look',on);
+  try{var tc=document.querySelector('meta[name="theme-color"]');if(tc)tc.setAttribute('content',on?'#0B0C0F':'#AA0000');}catch(e){}
+  // The preview is dark-mode only for now, so switch to dark when turning it on
+  if(on&&displayMode!=='dark'){applyDisplayMode('dark');try{ffStore.setItem('ff_display_mode','dark');ffStore.setItem('ff_light_mode','0');}catch(e){}}
+  showToast(on?'New look preview is on':'Classic look restored');
+}
 
 /* ════════════════════════════════════════════════════════════
    QUARTER TIMER
@@ -12208,6 +12302,7 @@ function openAccountMenu(){
       +'<button type="button" class="sheet-btn gold" onclick="_sheetClose(true);promptCoachContactEmail()">'+uiIcon('pencil',14)+' Parent email</button>'
       +'<button type="button" class="sheet-btn" onclick="_sheetClose(true);syncNow()">'+uiIcon('refresh',14)+' Sync now</button>'
       +'<button type="button" class="sheet-btn" onclick="_sheetClose(true);updateMarketingOptIn(false);showToast(\'✅ Unsubscribed from marketing emails\')">'+uiIcon('mail',14)+' Unsubscribe</button>'
+      +'<button type="button" class="sheet-btn" onclick="_sheetClose(true);toggleLook()">'+uiIcon('star',14)+(lookIsOn()?' Classic look':' Try new look')+'</button>'
       +'<button type="button" class="sheet-btn danger" onclick="_sheetClose(true);authSignOut()">'+uiIcon('logout',14)+' Sign out</button>'
       +'</div>',
     btnsHtml:'<button type="button" class="sheet-btn wide" onclick="_sheetClose(true)">Close</button>'});
