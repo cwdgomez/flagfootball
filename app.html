@@ -1559,6 +1559,50 @@ body.sun-mode .player-card{background:#F8F8F8;border-color:#CCC;}
   .psc-avatar-inner{width:104px;height:104px;}
 }
 </style>
+<script src="./account-storage.js"></script>
+<style>
+  html.ff-account-paused body{visibility:hidden}
+  html.ff-account-paused::after{content:"Opening CGMax…";position:fixed;inset:0;display:grid;place-items:center;background:#101014;color:#fff;font:600 16px system-ui;z-index:99999}
+</style>
+<script>
+  document.documentElement.classList.add('ff-account-paused');
+  var ffScope=null,ffBooted=false,ffSwitching=false,ffScopePublished=false;
+  var ffStore=FFTPAccountStorage.open(null);
+  function pauseAccountView(){
+    ffSwitching=true;
+    AUTH_SESSION=null;
+    CURRENT_USER=null;
+    document.documentElement.classList.add('ff-account-paused');
+  }
+  function useAccountSession(session,offline){
+    if(ffSwitching)return false;
+    var id=session&&session.user&&session.user.id;
+    var next=FFTPAccountStorage.account(id)||(offline?FFTPAccountStorage.active():'guest');
+    if(ffBooted&&next!==ffScope){
+      // Reload instead of reusing the old account's rendered DOM, callbacks, or cache.
+      // This page's store never changes owner while background callbacks are in flight.
+      pauseAccountView();
+      FFTPAccountStorage.select(next);
+      window.location.reload();
+      return false;
+    }
+    AUTH_SESSION=id?session:null;
+    CURRENT_USER=id?session.user:null;
+    if(!ffBooted){
+      ffScope=next;
+      ffStore=FFTPAccountStorage.open(next);
+      ffScopePublished=FFTPAccountStorage.select(next);
+      ffBooted=true;
+      if(ffScopePublished)FFTPAccountStorage.watch(next,function(){
+        if(ffSwitching)return;
+        pauseAccountView();
+        window.location.reload();
+      });
+      openAccountView();
+    }
+    return true;
+  }
+</script>
 </head>
 <body>
 <div id="grid-bg"></div>
@@ -2444,7 +2488,7 @@ body.sun-mode .player-card{background:#F8F8F8;border-color:#CCC;}
       <svg xmlns="http://www.w3.org/2000/svg" class="ui-ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M3 7l9 6 9-6"/></svg> Send Magic Link
     </button>
     <div class="auth-mkt-row">
-      <input type="checkbox" id="auth-mkt-opt" onchange="AUTH_MKT_OPT_IN=this.checked;try{localStorage.setItem('ff_pending_mkt_opt',this.checked?'1':'0');}catch(e){}">
+      <input type="checkbox" id="auth-mkt-opt" onchange="AUTH_MKT_OPT_IN=this.checked;try{sessionStorage.setItem('ff_pending_mkt_opt',this.checked?'1':'0');}catch(e){}">
       <label for="auth-mkt-opt">I'd like to receive occasional tips and offers from CGMax FFTP. You can unsubscribe any time.</label>
     </div>
     <div class="auth-status" id="auth-status"></div>
@@ -2631,11 +2675,11 @@ function loadRosterData(){
       }
     }
   }catch(e){}
-  try{var saved=JSON.parse(localStorage.getItem(LS_ROSTER));if(Array.isArray(saved)&&saved.length>0)return sortRoster(saved.map(migratePlayer));}catch(e){}
+  try{var saved=JSON.parse(ffStore.getItem(LS_ROSTER));if(Array.isArray(saved)&&saved.length>0)return sortRoster(saved.map(migratePlayer));}catch(e){}
   return DEFAULT_ROSTER.map(function(p){return {name:p.name,num:p.num};});
 }
 function saveRosterData(roster){
-  try{localStorage.setItem(LS_ROSTER,JSON.stringify(roster));}
+  try{ffStore.setItem(LS_ROSTER,JSON.stringify(roster));}
   catch(e){
     console.warn('saveRosterData failed:',e);
     if(e&&(e.name==='QuotaExceededError'||e.name==='NS_ERROR_DOM_QUOTA_REACHED')){
@@ -2752,7 +2796,7 @@ function saveGameState(){
       ts:Date.now(),
       screen:document.getElementById('screen-main').classList.contains('active')?'main':'setup'
     };
-    localStorage.setItem(LS_GAME_STATE,JSON.stringify(snap));
+    ffStore.setItem(LS_GAME_STATE,JSON.stringify(snap));
     // Keep live session state in sync so it survives refresh
     if(typeof persistLiveState==='function')persistLiveState();
   }catch(e){
@@ -2764,7 +2808,7 @@ function saveGameState(){
 }
 
 function clearSavedGameState(){
-  try{localStorage.removeItem(LS_GAME_STATE);}catch(e){}
+  try{ffStore.removeItem(LS_GAME_STATE);}catch(e){}
 }
 
 function scheduleAutoSave(){
@@ -2781,7 +2825,7 @@ var LS_COCOACH_KEY='ff_live_cocoach_key'; // secret for the stat-coach write cha
 
 function checkRestoreGameState(){
   try{
-    var raw=localStorage.getItem(LS_GAME_STATE);
+    var raw=ffStore.getItem(LS_GAME_STATE);
     if(!raw)return;
     var snap=JSON.parse(raw);
     if(!snap||!snap.G||!snap.G.team)return;
@@ -2791,7 +2835,7 @@ function checkRestoreGameState(){
     // If a live session was active, auto-restore without asking (refresh protection)
     // ── CRITICAL FIX: use string literals here — LS_LIVE_* vars are declared
     // ~3500 lines later and are undefined (var-hoisted) when this runs at startup ──
-    var hadLiveSession=(localStorage.getItem('ff_live_sync_active')==='1'||localStorage.getItem('ff_live_cocoach_active')==='1')&&localStorage.getItem('ff_live_session_code');
+    var hadLiveSession=(ffStore.getItem('ff_live_sync_active')==='1'||ffStore.getItem('ff_live_cocoach_active')==='1')&&ffStore.getItem('ff_live_session_code');
     if(hadLiveSession){
       _applyRestoredGame(snap,true); // Auto-restore — don't interrupt the coach with a dialog
       return;
@@ -3090,7 +3134,7 @@ function toggleAbsent(name){
 /* ════════════════════════════════════════
    MULTIPLE TEAM MANAGEMENT
    Each team has its own roster, season, notes.
-   All data stored in localStorage.
+   All data stored in ffStore.
 ════════════════════════════════════════ */
 var LS_TEAMS      = 'ff_teams_v1';
 var LS_ACTIVE_TM  = 'ff_active_team';
@@ -3103,22 +3147,22 @@ function getTeamColorsKey(id){return 'ff_colors_'+(id||'default');}
 
 /* Migrate existing flat data to team-keyed data (one-time) */
 function initTeams(){
-  if(!localStorage.getItem(LS_TEAMS)){
+  if(!ffStore.getItem(LS_TEAMS)){
     // First run — create a default team and migrate existing data
     var teams=[{id:'default',name:'My Team'}];
-    localStorage.setItem(LS_TEAMS,JSON.stringify(teams));
+    ffStore.setItem(LS_TEAMS,JSON.stringify(teams));
     // Migrate existing roster
-    var r=localStorage.getItem('ff_roster_v1');
-    if(r)localStorage.setItem(getTeamRosterKey('default'),r);
+    var r=ffStore.getItem('ff_roster_v1');
+    if(r)ffStore.setItem(getTeamRosterKey('default'),r);
     // Migrate existing season
-    var s=localStorage.getItem('ff_season_v1');
-    if(s)localStorage.setItem(getTeamSeasonKey('default'),s);
+    var s=ffStore.getItem('ff_season_v1');
+    if(s)ffStore.setItem(getTeamSeasonKey('default'),s);
     // Migrate existing notes
-    var n=localStorage.getItem('ff_notes');
-    if(n)localStorage.setItem(getTeamNotesKey('default'),n);
+    var n=ffStore.getItem('ff_notes');
+    if(n)ffStore.setItem(getTeamNotesKey('default'),n);
   }
   // Restore active team
-  var saved=localStorage.getItem(LS_ACTIVE_TM)||'default';
+  var saved=ffStore.getItem(LS_ACTIVE_TM)||'default';
   // Verify the saved team still exists
   var teams=loadTeams();
   var exists=teams.some(function(t){return t.id===saved;});
@@ -3127,11 +3171,11 @@ function initTeams(){
 }
 
 function loadTeams(){
-  try{var t=JSON.parse(localStorage.getItem(LS_TEAMS));if(Array.isArray(t)&&t.length>0)return t;}catch(e){}
+  try{var t=JSON.parse(ffStore.getItem(LS_TEAMS));if(Array.isArray(t)&&t.length>0)return t;}catch(e){}
   return [{id:'default',name:'My Team'}];
 }
 function saveTeams(teams){
-  try{localStorage.setItem(LS_TEAMS,JSON.stringify(teams));}
+  try{ffStore.setItem(LS_TEAMS,JSON.stringify(teams));}
   catch(e){
     console.warn('[FFTP] saveTeams failed:',e);
     if(e&&(e.name==='QuotaExceededError'||e.name==='NS_ERROR_DOM_QUOTA_REACHED')){
@@ -3146,10 +3190,10 @@ function setActiveTeam(id){
   ACTIVE_TEAM_ID=id||'default';
   LS_ROSTER=getTeamRosterKey(ACTIVE_TEAM_ID);
   LS_KEY=getTeamSeasonKey(ACTIVE_TEAM_ID);
-  localStorage.setItem(LS_ACTIVE_TM,ACTIVE_TEAM_ID);
+  ffStore.setItem(LS_ACTIVE_TM,ACTIVE_TEAM_ID);
   // Load colors for this team
   try{
-    var colors=JSON.parse(localStorage.getItem(getTeamColorsKey(ACTIVE_TEAM_ID)));
+    var colors=JSON.parse(ffStore.getItem(getTeamColorsKey(ACTIVE_TEAM_ID)));
     if(colors&&colors.primary){TC.primary=colors.primary;}
     if(colors&&colors.secondary){TC.secondary=colors.secondary;}
   }catch(e){}
@@ -3162,7 +3206,7 @@ function setActiveTeam(id){
 
 /* Save current colors to active team */
 function saveTeamColors(){
-  try{localStorage.setItem(getTeamColorsKey(ACTIVE_TEAM_ID),JSON.stringify({primary:TC.primary,secondary:TC.secondary}));}
+  try{ffStore.setItem(getTeamColorsKey(ACTIVE_TEAM_ID),JSON.stringify({primary:TC.primary,secondary:TC.secondary}));}
   catch(e){console.warn('[FFTP] saveTeamColors failed:',e);}
 }
 
@@ -3182,7 +3226,7 @@ function renderTeamsList(){
   el.innerHTML=teams.map(function(t){
     var isActive=t.id===ACTIVE_TEAM_ID;
     var colors={primary:'#CC0000',secondary:'#FFD700'};
-    try{var c=JSON.parse(localStorage.getItem(getTeamColorsKey(t.id)));if(c&&c.primary){colors.primary=c.primary;colors.secondary=c.secondary;}}catch(e){}
+    try{var c=JSON.parse(ffStore.getItem(getTeamColorsKey(t.id)));if(c&&c.primary){colors.primary=c.primary;colors.secondary=c.secondary;}}catch(e){}
     var dotStyle='background:'+colors.primary+';border-color:'+colors.secondary+';';
     var canDelete=teams.length>1;
     return '<div class="team-item'+(isActive?' active-team':'') +'">'
@@ -3282,10 +3326,10 @@ function deleteTeam(id,name){
   var teams=loadTeams().filter(function(t){return t.id!==id;});
   saveTeams(teams);
   // Remove team data
-  try{localStorage.removeItem(getTeamRosterKey(id));}catch(e){}
-  try{localStorage.removeItem(getTeamSeasonKey(id));}catch(e){}
-  try{localStorage.removeItem(getTeamNotesKey(id));}catch(e){}
-  try{localStorage.removeItem(getTeamColorsKey(id));}catch(e){}
+  try{ffStore.removeItem(getTeamRosterKey(id));}catch(e){}
+  try{ffStore.removeItem(getTeamSeasonKey(id));}catch(e){}
+  try{ffStore.removeItem(getTeamNotesKey(id));}catch(e){}
+  try{ffStore.removeItem(getTeamColorsKey(id));}catch(e){}
   renderTeamsList();
   showToast('🗑 Team deleted');
   });
@@ -3307,13 +3351,13 @@ window.onload=function(){
   loadNotes();
   updateRosterCountBadge();
   // Light mode
-  var savedMode=localStorage.getItem('ff_display_mode');
+  var savedMode=ffStore.getItem('ff_display_mode');
   if(savedMode){applyDisplayMode(savedMode);}
-  else if(localStorage.getItem('ff_light_mode')==='1'){applyLightMode(true);}
+  else if(ffStore.getItem('ff_light_mode')==='1'){applyLightMode(true);}
   // Onboarding — show for first-time users
-  if(!localStorage.getItem('ff_onboarded')) showOnboarding();
+  if(!ffStore.getItem('ff_onboarded')) showOnboarding();
   // Load any saved Firebase config
-  try{var cfg=localStorage.getItem('ff_fb_config');if(cfg)document.getElementById('sync-fb-config').value=cfg;}catch(e){}
+  try{var cfg=ffStore.getItem('ff_fb_config');if(cfg)document.getElementById('sync-fb-config').value=cfg;}catch(e){}
   // Restore team name in setup input
   try{var tname=getActiveTeamName();var inp=document.getElementById('su-team');if(inp&&tname&&tname!=='My Team')inp.value=tname;}catch(e){}
   // Auto-save team / coach name as the user edits — no need to start a game first
@@ -4345,25 +4389,25 @@ function doReset(){
 var LS_SCOUT='ff_scout_v2';
 function normalizeOpp(name){return(name||'').trim().toLowerCase().replace(/\s+/g,'_').replace(/[^a-z0-9_]/g,'');}
 function loadScoutMap(){
-  try{var m=JSON.parse(localStorage.getItem(LS_SCOUT)||'null');if(m&&typeof m==='object'&&!Array.isArray(m))return m;}catch(e){}
+  try{var m=JSON.parse(ffStore.getItem(LS_SCOUT)||'null');if(m&&typeof m==='object'&&!Array.isArray(m))return m;}catch(e){}
   return migrateScoutKeys();
 }
 function migrateScoutKeys(){
   var m={};
   try{
-    var keys=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf('ff_scout_')===0&&k!==LS_SCOUT)keys.push(k);}
+    var keys=[];for(var i=0;i<ffStore.length;i++){var k=ffStore.key(i);if(k&&k.indexOf('ff_scout_')===0&&k!==LS_SCOUT)keys.push(k);}
     keys.forEach(function(k){
-      try{var d=JSON.parse(localStorage.getItem(k)||'null');
+      try{var d=JSON.parse(ffStore.getItem(k)||'null');
         if(d&&d.notes&&String(d.notes).trim()){var n=k.slice(9);var ts=d.lastUpdated?new Date(d.lastUpdated+'T12:00:00').getTime():0;
           m[n]={name:n.replace(/_/g,' '),notes:String(d.notes),updatedAt:ts||Date.now()};}
       }catch(e){}
     });
-    localStorage.setItem(LS_SCOUT,JSON.stringify(m));
+    ffStore.setItem(LS_SCOUT,JSON.stringify(m));
   }catch(e){}
   return m;
 }
 function saveScoutMap(m){
-  try{localStorage.setItem(LS_SCOUT,JSON.stringify(m));}
+  try{ffStore.setItem(LS_SCOUT,JSON.stringify(m));}
   catch(e){console.warn('[FFTP] saveScoutMap failed:',e);}
   try{if(typeof SYNC_ENGINE!=='undefined'&&syncOwnerId())SYNC_ENGINE.queueChange('_global','scouting',m);}catch(e){}
 }
@@ -4497,15 +4541,15 @@ function onScoutInput(){
 function currentNotesKey(){return getTeamNotesKey(typeof ACTIVE_TEAM_ID!=='undefined'?ACTIVE_TEAM_ID:'default');}
 function saveNote(name,val){
   G.notes[name]=val;
-  try{var k=currentNotesKey();var saved=JSON.parse(localStorage.getItem(k)||'{}');saved[name]=val;localStorage.setItem(k,JSON.stringify(saved));}
+  try{var k=currentNotesKey();var saved=JSON.parse(ffStore.getItem(k)||'{}');saved[name]=val;ffStore.setItem(k,JSON.stringify(saved));}
   catch(e){console.warn('[FFTP] saveNote failed:',e);}
 }
 function loadNotes(){
   try{
     var k=currentNotesKey();
-    var raw=localStorage.getItem(k);
+    var raw=ffStore.getItem(k);
     // One-time migration: older builds kept notes in a flat 'ff_notes' key
-    if(raw==null){var legacy=localStorage.getItem('ff_notes');if(legacy){localStorage.setItem(k,legacy);raw=legacy;}}
+    if(raw==null){var legacy=ffStore.getItem('ff_notes');if(legacy){ffStore.setItem(k,legacy);raw=legacy;}}
     G.notes=JSON.parse(raw||'{}')||{};
   }catch(e){G.notes={};}
 }
@@ -4588,7 +4632,7 @@ function normalizeSeasonRecords(records,strict){
 function parseSeasonBackup(data){
   return normalizeSeasonRecords(seasonMap(data)?data.season:data,true);
 }
-function readSeasonRecords(strict){return normalizeSeasonRecords(JSON.parse(localStorage.getItem(LS_KEY)||'[]'),strict);}
+function readSeasonRecords(strict){return normalizeSeasonRecords(JSON.parse(ffStore.getItem(LS_KEY)||'[]'),strict);}
 function loadSeason(){
   try{return readSeasonRecords(false);}
   catch(e){return [];}
@@ -4602,7 +4646,7 @@ function saveSeason(games,replaceConfirmed){
     var valid;
     try{valid=normalizeSeasonRecords(games,true);}
     catch(e){showToast('Season not saved: '+e.message);return false;}
-    localStorage.setItem(LS_KEY,JSON.stringify(valid));
+    ffStore.setItem(LS_KEY,JSON.stringify(valid));
     return true;
   }catch(e){
     console.warn('saveSeason failed:',e);
@@ -5414,7 +5458,7 @@ function viewScoutNotes(opp,ev){
 function clearSeason(){
   var n=loadSeason().length;
   appConfirm({title:'Delete all season history?',body:n+' saved game'+(n===1?'':'s')+' for '+getActiveTeamName()+' will be removed from this device.',ok:'Delete All',danger:true,icon:'trash'}).then(function(yes){if(!yes)return;
-    try{localStorage.removeItem(LS_KEY);}catch(e){}renderSeasonScreen();
+    try{ffStore.removeItem(LS_KEY);}catch(e){}renderSeasonScreen();
   });
 }
 
@@ -6290,7 +6334,7 @@ async function submitImportCode(){
       TC.primary=data.colors.primary;
       TC.secondary=data.colors.secondary;
       var tcKey='ff_tc_'+(ACTIVE_TEAM_ID||'default');
-      try{localStorage.setItem(tcKey,JSON.stringify(TC));}
+      try{ffStore.setItem(tcKey,JSON.stringify(TC));}
       catch(e){console.warn('[FFTP] roster import — color save failed:',e);}
       saveTeamColors();applyTheme();
     }
@@ -7444,7 +7488,7 @@ function onboardNext(){
   else{onboardDone();}
 }
 function onboardDone(){
-  localStorage.setItem('ff_onboarded','1');
+  ffStore.setItem('ff_onboarded','1');
   var el=document.getElementById('onboard-overlay');
   if(el)el.classList.add('hidden');
 }
@@ -7463,10 +7507,10 @@ function toggleLightMode(){
   else if(displayMode==='light'){displayMode='sun';}
   else{displayMode='dark';}
   applyDisplayMode(displayMode);
-  localStorage.setItem('ff_display_mode',displayMode);
+  ffStore.setItem('ff_display_mode',displayMode);
   // Legacy compat
   lightModeOn=(displayMode==='light'||displayMode==='sun');
-  localStorage.setItem('ff_light_mode',lightModeOn?'1':'0');
+  ffStore.setItem('ff_light_mode',lightModeOn?'1':'0');
   if(displayMode==='sun'){showToast('☀️ Sun Mode ON — max brightness for outdoor use');}
 }
 function applyDisplayMode(mode){
@@ -7481,7 +7525,7 @@ function applyDisplayMode(mode){
 }
 function applyLightMode(on){
   // Legacy wrapper — checks for saved display mode first
-  var saved=localStorage.getItem('ff_display_mode');
+  var saved=ffStore.getItem('ff_display_mode');
   if(saved){applyDisplayMode(saved);return;}
   lightModeOn=on;
   displayMode=on?'light':'dark';
@@ -7614,7 +7658,7 @@ function openPhotosDb(){
     if(_photosDb)return res(_photosDb);
     if(!('indexedDB' in window))return res(null);
     try{
-      var req=indexedDB.open('fftp-photos',1);
+      var req=indexedDB.open('fftp-photos-v2:'+ffScope,1);
       req.onupgradeneeded=function(){req.result.createObjectStore('kv');};
       req.onsuccess=function(){_photosDb=req.result;res(_photosDb);};
       req.onerror=function(){res(null);};
@@ -7657,15 +7701,15 @@ function idbKvPut(key,val){
 }
 function loadPhotos(){
   if(PHOTOS_CACHE)return PHOTOS_CACHE;
-  try{PHOTOS_CACHE=JSON.parse(localStorage.getItem(LS_PHOTOS))||{};}catch(e){PHOTOS_CACHE={};}
+  try{PHOTOS_CACHE=JSON.parse(ffStore.getItem(LS_PHOTOS))||{};}catch(e){PHOTOS_CACHE={};}
   return PHOTOS_CACHE;
 }
 function savePhotos(p){
   PHOTOS_CACHE=p||{};
   idbPutPhotos(PHOTOS_CACHE).then(function(ok){
-    if(ok){try{localStorage.removeItem(LS_PHOTOS);}catch(e){}return;}
+    if(ok){try{ffStore.removeItem(LS_PHOTOS);}catch(e){}return;}
     // No IndexedDB — fall back to localStorage and warn on quota
-    try{localStorage.setItem(LS_PHOTOS,JSON.stringify(PHOTOS_CACHE));}
+    try{ffStore.setItem(LS_PHOTOS,JSON.stringify(PHOTOS_CACHE));}
     catch(e){
       console.warn('[FFTP] savePhotos failed:',e);
       if(e&&(e.name==='QuotaExceededError'||e.name==='NS_ERROR_DOM_QUOTA_REACHED')){
@@ -7675,9 +7719,9 @@ function savePhotos(p){
   });
 }
 /* Hydrate the cache from IDB at startup (merging any legacy localStorage copy), then refresh UI. */
-(function hydratePhotos(){
+function hydratePhotos(){
   idbGetPhotos().then(function(fromIdb){
-    var legacy={};try{legacy=JSON.parse(localStorage.getItem(LS_PHOTOS))||{};}catch(e){}
+    var legacy={};try{legacy=JSON.parse(ffStore.getItem(LS_PHOTOS))||{};}catch(e){}
     var merged=Object.assign({},fromIdb||{},PHOTOS_CACHE||{},legacy);
     var changed=JSON.stringify(merged)!==JSON.stringify(fromIdb||{});
     PHOTOS_CACHE=merged;_photosReady=true;
@@ -7685,7 +7729,7 @@ function savePhotos(p){
     try{if(typeof renderRosterScreen==='function'&&document.getElementById('roster-player-list'))renderRosterScreen();}catch(e){}
     try{if(typeof renderAll==='function'&&typeof G!=='undefined'&&G&&G.team)renderAll();}catch(e){}
   });
-})();
+}
 /* ── PHOTO CONSENT FLOW ── */
 var _pendingPhotoIdx=null; // roster index waiting for consent confirmation
 
@@ -7820,18 +7864,18 @@ function renderCloudStatus(){
   var el=document.getElementById('cloud-status');if(!el)return;
   if(!CURRENT_USER&&!(typeof syncOwnerId==='function'&&syncOwnerId())){el.textContent='';return;}
   var parts=[];
-  var last=parseInt(localStorage.getItem(LS_LAST_SYNC)||'0',10);
+  var last=parseInt(ffStore.getItem(LS_LAST_SYNC)||'0',10);
   var pending=(typeof SYNC_ENGINE!=='undefined'&&SYNC_ENGINE.queue)?SYNC_ENGINE.queue.length:0;
   var offline=!navigator.onLine;
   parts.push('<span class="'+(pending?'cs-bad':'')+'">'+uiIcon(offline?'cloudOff':'cloud',12)+' '+(pending?pending+(offline?' saved here, upload when online':' waiting to upload'):'synced '+fmtAgo(last))+'</span>');
   if(offline)parts.push('<span class="cs-bad">offline</span>');
   else if(!CURRENT_USER)parts.push('<span class="cs-bad">reconnecting to account…</span>');
   if(isPro()){
-    var end=localStorage.getItem(LS_PRO_END);var endD=end?new Date(end):null;
+    var end=ffStore.getItem(LS_PRO_END);var endD=end?new Date(end):null;
     if(endD&&!isNaN(endD)){var days=Math.round((endD-Date.now())/86400e3);parts.push('<span class="'+(days<0?'cs-bad':'')+'">'+uiIcon('star',11)+' Pro '+(days<0?'renewal overdue':days<=7?'renews in '+days+'d':'through '+endD.toLocaleDateString('en-US',{month:'short',day:'numeric'}))+'</span>');}
     else parts.push('<span>'+uiIcon('star',11)+' Pro</span>');
   }
-  var lr=null;try{lr=JSON.parse(localStorage.getItem(LS_LAST_RECAP)||'null');}catch(e){}
+  var lr=null;try{lr=JSON.parse(ffStore.getItem(LS_LAST_RECAP)||'null');}catch(e){}
   if(lr&&lr.ts)parts.push('<span class="'+(lr.ok?'':'cs-bad')+'">'+uiIcon('mail',11)+' last recap '+(lr.ok?lr.n+' sent ':'failed ')+fmtAgo(lr.ts)+'</span>');
   el.innerHTML=parts.join('');
 }
@@ -7971,7 +8015,7 @@ function sendSeasonReportCards(){
       if(!d.success){showToast('⚠️ Report cards failed: '+(d.error||('HTTP '+d._status)));return;}
       var sum=d.summary||{};
       showToast('🎓 '+(sum.total||0)+' report cards written · '+(sum.parentEmailed||0)+' parent'+((sum.parentEmailed||0)===1?'':'s')+' emailed'+(sum.emailErrors?' · '+sum.emailErrors.length+' failed':''));
-      try{localStorage.setItem('ff_season_cards_sent_'+(ACTIVE_TEAM_ID||'default'),new Date().toISOString());}catch(e){}
+      try{ffStore.setItem('ff_season_cards_sent_'+(ACTIVE_TEAM_ID||'default'),new Date().toISOString());}catch(e){}
     })
     .catch(function(){showToast('⚠️ Could not reach the server — try again when online');});
     });
@@ -7991,13 +8035,13 @@ function syncNow(){
   try{
     var roster=loadRosterData();if(roster&&roster.length){SYNC_ENGINE.queueChange(tid,'roster',roster);n++;}
     SYNC_ENGINE.queueChange(tid,'colors',{primary:TC.primary,secondary:TC.secondary});n++;
-    var notes=JSON.parse(localStorage.getItem(currentNotesKey())||'{}');if(Object.keys(notes).length){SYNC_ENGINE.queueChange(tid,'notes',notes);n++;}
+    var notes=JSON.parse(ffStore.getItem(currentNotesKey())||'{}');if(Object.keys(notes).length){SYNC_ENGINE.queueChange(tid,'notes',notes);n++;}
     var scout=loadScoutMap();if(Object.keys(scout).length){SYNC_ENGINE.queueChange('_global','scouting',scout);n++;}
     if(isPro()){
       var season=loadSeason();if(season&&season.length){SYNC_ENGINE.queueChange(tid,'season',season);n++;}
       var photos=loadPhotos();if(Object.keys(photos).length){SYNC_ENGINE.queueChange(tid,'photos',photos);n++;}
       SYNC_ENGINE.queueChange('_global','teams',loadTeams());n++;
-      var plays=JSON.parse(localStorage.getItem('ff_plays')||'null');if(Array.isArray(plays)&&plays.length){SYNC_ENGINE.queueChange('_global','plays',plays);n++;}
+      var plays=JSON.parse(ffStore.getItem('ff_plays')||'null');if(Array.isArray(plays)&&plays.length){SYNC_ENGINE.queueChange('_global','plays',plays);n++;}
     }
   }catch(e){console.warn('[Sync] syncNow queue error',e);}
   SYNC_ENGINE._retryCount={};
@@ -8522,39 +8566,39 @@ function persistLiveState(){
     // Keep the session code whenever EITHER live scoreboard OR stat coach is active —
     // previously a stat-coach-only session lost its code on refresh (dead assistant link).
     if(syncSession&&(syncActive||_cocoachActive)){
-      localStorage.setItem(LS_LIVE_SESSION,syncSession);
+      ffStore.setItem(LS_LIVE_SESSION,syncSession);
     }else{
-      localStorage.removeItem(LS_LIVE_SESSION);
+      ffStore.removeItem(LS_LIVE_SESSION);
     }
-    if(syncSession&&syncActive){localStorage.setItem(LS_LIVE_ACTIVE,'1');}
-    else{localStorage.removeItem(LS_LIVE_ACTIVE);}
+    if(syncSession&&syncActive){ffStore.setItem(LS_LIVE_ACTIVE,'1');}
+    else{ffStore.removeItem(LS_LIVE_ACTIVE);}
     if(_cocoachActive){
-      localStorage.setItem(LS_COCOACH_ACTIVE,'1');
-      if(cocoachKey)localStorage.setItem(LS_COCOACH_KEY,cocoachKey);
+      ffStore.setItem(LS_COCOACH_ACTIVE,'1');
+      if(cocoachKey)ffStore.setItem(LS_COCOACH_KEY,cocoachKey);
     }else{
-      localStorage.removeItem(LS_COCOACH_ACTIVE);
-      localStorage.removeItem(LS_COCOACH_KEY);
+      ffStore.removeItem(LS_COCOACH_ACTIVE);
+      ffStore.removeItem(LS_COCOACH_KEY);
     }
   }catch(e){}
 }
 function clearPersistedLiveState(){
   try{
-    localStorage.removeItem(LS_LIVE_SESSION);
-    localStorage.removeItem(LS_LIVE_ACTIVE);
-    localStorage.removeItem(LS_COCOACH_ACTIVE);
-    localStorage.removeItem(LS_COCOACH_KEY);
+    ffStore.removeItem(LS_LIVE_SESSION);
+    ffStore.removeItem(LS_LIVE_ACTIVE);
+    ffStore.removeItem(LS_COCOACH_ACTIVE);
+    ffStore.removeItem(LS_COCOACH_KEY);
     cocoachKey=null;
   }catch(e){}
 }
 function restoreLiveSession(){
   // Called after game state restore — reconnects live sessions if they were active
   try{
-    var savedCode=localStorage.getItem(LS_LIVE_SESSION);
-    var wasActive=localStorage.getItem(LS_LIVE_ACTIVE)==='1';
-    var wasCocoach=localStorage.getItem(LS_COCOACH_ACTIVE)==='1';
+    var savedCode=ffStore.getItem(LS_LIVE_SESSION);
+    var wasActive=ffStore.getItem(LS_LIVE_ACTIVE)==='1';
+    var wasCocoach=ffStore.getItem(LS_COCOACH_ACTIVE)==='1';
     if(!savedCode||(!wasActive&&!wasCocoach))return;
     syncSession=savedCode;
-    if(wasCocoach){try{cocoachKey=localStorage.getItem(LS_COCOACH_KEY)||null;}catch(e){}}
+    if(wasCocoach){try{cocoachKey=ffStore.getItem(LS_COCOACH_KEY)||null;}catch(e){}}
     if(!wasActive){
       // Stat-coach-only session: just reconnect the channel, no scoreboard push
       startCocoachChannel();
@@ -8606,7 +8650,7 @@ function genSessionCode(len){
 // links shared the same code, so any parent could open statcoach.html and inject stats.
 var cocoachKey=null;
 function ensureCocoachKey(){
-  if(!cocoachKey){try{cocoachKey=localStorage.getItem(LS_COCOACH_KEY)||null;}catch(e){}}
+  if(!cocoachKey){try{cocoachKey=ffStore.getItem(LS_COCOACH_KEY)||null;}catch(e){}}
   if(!cocoachKey)cocoachKey=genSessionCode(12);
   return cocoachKey;
 }
@@ -8629,7 +8673,7 @@ function copySessionCode(){
 }
 
 function hostSession(){
-  var licenseKey=localStorage.getItem(LS_LICENSE)||'';
+  var licenseKey=ffStore.getItem(LS_LICENSE)||'';
   if(!licenseKey){showToast('❌ Pro license required — enter your key first');return;}
   syncActive=true;
   showSyncBar('Live · Code: '+syncSession,'online',syncSession);
@@ -8662,7 +8706,7 @@ function stopLiveSync(){
   if(!wasActive&&!syncSession)return;
   if(syncInterval){clearInterval(syncInterval);syncInterval=null;}
   if(_persistInterval){clearInterval(_persistInterval);_persistInterval=null;}
-  var licenseKey=localStorage.getItem(LS_LICENSE)||'';
+  var licenseKey=ffStore.getItem(LS_LICENSE)||'';
   if(syncSession&&licenseKey){
     fetch(LIVE_GAME_URL,{
       method:'POST',
@@ -8691,7 +8735,7 @@ function stopLiveSync(){
 
 function syncPush(){
   if(!syncActive||!syncSession)return;
-  var licenseKey=localStorage.getItem(LS_LICENSE)||'';
+  var licenseKey=ffStore.getItem(LS_LICENSE)||'';
   if(!licenseKey){showToast('❌ Pro license required');stopLiveSync();return;}
   if(syncPushPending)return;
   syncPushPending=true;
@@ -9091,19 +9135,19 @@ function showWgStatus(type,msg){
 /* ── Save consent to localStorage, then backend ── */
 function saveConsentLocally(){
   var consent={version:TOS_VERSION,timestamp:new Date().toISOString(),userAgent:navigator.userAgent};
-  try{localStorage.setItem(LS_TOS_CONSENT,JSON.stringify(consent));}
+  try{ffStore.setItem(LS_TOS_CONSENT,JSON.stringify(consent));}
   catch(e){console.warn('[FFTP] consent save failed:',e);}
 }
 
 /* ── Main gate init — called from window.onload ── */
 function initWelcomeGate(){
   // Already consented AND already chose a tier — skip gate entirely
-  if(localStorage.getItem(LS_TOS_CONSENT)&&localStorage.getItem(LS_GATE)){
+  if(ffStore.getItem(LS_TOS_CONSENT)&&ffStore.getItem(LS_GATE)){
     hideGate();
     return;
   }
   // Already Pro-unlocked (e.g. returning user, key stored locally)
-  if(localStorage.getItem('ff_pro_v1')==='unlocked'&&localStorage.getItem(LS_GATE)){
+  if(ffStore.getItem('ff_pro_v1')==='unlocked'&&ffStore.getItem(LS_GATE)){
     hideGate();
     return;
   }
@@ -9118,9 +9162,9 @@ function initWelcomeGate(){
 
 function sendConsentToBackend(emailOverride){
   try{
-    var consent=JSON.parse(localStorage.getItem(LS_TOS_CONSENT)||'{}');
-    var key=localStorage.getItem('ff_license_key')||null;
-    var tier=localStorage.getItem('ff_pro_v1')==='unlocked'?'pro':'lite';
+    var consent=JSON.parse(ffStore.getItem(LS_TOS_CONSENT)||'{}');
+    var key=ffStore.getItem('ff_license_key')||null;
+    var tier=ffStore.getItem('ff_pro_v1')==='unlocked'?'pro':'lite';
     var resolvedEmail=emailOverride||(CURRENT_USER&&CURRENT_USER.email)||consent.email||null;
     var token=getAuthToken?getAuthToken():null;
     var headers={'Content-Type':'application/json'};
@@ -9174,7 +9218,6 @@ function readLinkedLicense(token){
 var proRestoreToken=null;
 var proRestoreRequest=null;
 function postAuthRoute(){
-  if(!GATE_ACTIVE&&isPro())return;
   var token=getAuthToken();
   if(!token){if(GATE_ACTIVE)showLicensePanel();return;}
   // SIGNED_IN and getSession can both notify us about the same session.
@@ -9185,22 +9228,26 @@ function postAuthRoute(){
     // Ignore responses from a previous session after sign-out or account switch.
     if(getAuthToken()!==token)return;
     if(data.has_active_license===true){
-      try{if(data.current_period_end)localStorage.setItem(LS_PRO_END,String(data.current_period_end));}catch(e){}
+      try{if(data.current_period_end)ffStore.setItem(LS_PRO_END,String(data.current_period_end));}catch(e){}
       // Auto-linked Pro — celebrate and dismiss
       try{
-        localStorage.setItem(LS_PRO,'unlocked');
-        if(data.license_key)localStorage.setItem(LS_LICENSE,data.license_key);
-        localStorage.setItem(LS_GATE,'pro');
-        localStorage.setItem(LS_PRO_LAST_CHECK,String(Date.now()));
-        localStorage.removeItem(LS_PRO_FAIL_SINCE);
+        ffStore.setItem(LS_PRO,'unlocked');
+        if(data.license_key)ffStore.setItem(LS_LICENSE,data.license_key);
+        ffStore.setItem(LS_GATE,'pro');
+        ffStore.setItem(LS_PRO_LAST_CHECK,String(Date.now()));
+        ffStore.removeItem(LS_PRO_FAIL_SINCE);
       }catch(e){}
       updateProUI();
       if(GATE_ACTIVE){
         showToast('⭐ Pro is active. Welcome back, Coach.');
         hideGate();
       }
-    } else if(GATE_ACTIVE){
-      showLicensePanel();
+    } else if(data.has_active_license===false){
+      // A successful denial only affects the current profile; preserve legitimate offline grace on errors.
+      [LS_PRO,LS_LICENSE,LS_PRO_END,LS_PRO_LAST_CHECK,LS_PRO_FAIL_SINCE].forEach(function(k){ffStore.removeItem(k);});
+      if(ffStore.getItem(LS_GATE)==='pro')ffStore.setItem(LS_GATE,'lite');
+      updateProUI();
+      if(GATE_ACTIVE)showLicensePanel();
     }
   })
   .catch(function(){
@@ -9277,11 +9324,11 @@ function submitGateCode(){
   .then(function(res){
     if(res.status===200&&res.data.success){
       try{
-        localStorage.setItem('ff_pro_v1','unlocked');
-        localStorage.setItem('ff_license_key',code);
-        localStorage.setItem(LS_GATE,'pro');
-        localStorage.setItem(LS_PRO_LAST_CHECK,String(Date.now()));
-        localStorage.removeItem(LS_PRO_FAIL_SINCE);
+        ffStore.setItem('ff_pro_v1','unlocked');
+        ffStore.setItem('ff_license_key',code);
+        ffStore.setItem(LS_GATE,'pro');
+        ffStore.setItem(LS_PRO_LAST_CHECK,String(Date.now()));
+        ffStore.removeItem(LS_PRO_FAIL_SINCE);
       }catch(e){}
       if(btn)btn.innerHTML=uiIcon('star',15)+' PRO UNLOCKED!';
       if(err){err.style.color='#22C55E';err.textContent='PRO activated! Welcome, Coach.';}
@@ -9320,9 +9367,9 @@ function submitGateCode(){
 }
 
 function enterFree(){
-  try{localStorage.setItem(LS_GATE,'lite');}catch(e){}
+  try{ffStore.setItem(LS_GATE,'lite');}catch(e){}
   hideGate();
-  if(!localStorage.getItem(LS_TOS_CONSENT)){saveConsentLocally();}
+  if(!ffStore.getItem(LS_TOS_CONSENT)){saveConsentLocally();}
   sendConsentToBackend(null);
 }
 
@@ -9334,10 +9381,10 @@ function hideGate(){
 
 // window.onload — auth-first onboarding
 var _origOnload=window.onload;
-window.onload=function(){
+window.onload=initSupabaseAuth;
+function openAccountView(){
   if(_origOnload)_origOnload();
-  // Initialize Supabase Auth first — session restore fires onAuthStateChange
-  initSupabaseAuth();
+  hydratePhotos();
   // Then check gate (may open welcome-panel or skip if already authed + gated)
   initWelcomeGate();
   // If already Pro, update all UI elements
@@ -9348,7 +9395,13 @@ window.onload=function(){
   if(new URLSearchParams(window.location.search).get('activate')==='1'){
     setTimeout(showGateForActivation, 400);
   }
-};
+  if(FFTPAccountStorage.legacyPresent()&&!ffStore.getItem('ff_legacy_notice_seen')){
+    ffStore.setItem('ff_legacy_notice_seen','1');
+    showToast('Older data remains on this device and has not been assigned to this account.');
+  }
+  updateAuthUI();
+  document.documentElement.classList.remove('ff-account-paused');
+}
 
 /* ════════════════════════════════════════════════════════════
    PRO FEATURE GATING
@@ -9362,13 +9415,13 @@ var PRO_GRACE_PERIOD=7*24*60*60*1000;       // 7-day offline grace period
 var VALIDATE_URL='https://api.cgmaxfftp.com/api/validate-license';
 
 function isPro(){
-  return localStorage.getItem(LS_PRO)==='unlocked';
+  return !ffSwitching&&ffStore.getItem(LS_PRO)==='unlocked';
 }
 
 /* ── Background Pro re-validation (runs silently on app load) ── */
 function scheduleProRecheck(){
   if(!isPro())return;
-  var lastCheck=parseInt(localStorage.getItem(LS_PRO_LAST_CHECK)||'0',10);
+  var lastCheck=parseInt(ffStore.getItem(LS_PRO_LAST_CHECK)||'0',10);
   var now=Date.now();
   if(now-lastCheck<PRO_RECHECK_INTERVAL)return; // checked recently — skip
 
@@ -9380,31 +9433,31 @@ function scheduleProRecheck(){
     .then(function(data){
       if(getAuthToken()!==recheckToken)return;
       if(data.has_active_license===true){
-        try{if(data.current_period_end)localStorage.setItem(LS_PRO_END,String(data.current_period_end));}catch(e){}
-        localStorage.setItem(LS_PRO_LAST_CHECK,String(Date.now()));
-        localStorage.removeItem(LS_PRO_FAIL_SINCE);
+        try{if(data.current_period_end)ffStore.setItem(LS_PRO_END,String(data.current_period_end));}catch(e){}
+        ffStore.setItem(LS_PRO_LAST_CHECK,String(Date.now()));
+        ffStore.removeItem(LS_PRO_FAIL_SINCE);
         // Keep local key fresh in case it changed (e.g. re-issued key)
-        if(data.license_key)try{localStorage.setItem(LS_LICENSE,data.license_key);}catch(e){}
+        if(data.license_key)try{ffStore.setItem(LS_LICENSE,data.license_key);}catch(e){}
       } else if(data.has_active_license===false){
         // Account has no active license — revoke Pro
-        localStorage.removeItem(LS_PRO);
-        localStorage.removeItem(LS_LICENSE);
-        localStorage.removeItem(LS_PRO_LAST_CHECK);
-        localStorage.removeItem(LS_PRO_FAIL_SINCE);
+        ffStore.removeItem(LS_PRO);
+        ffStore.removeItem(LS_LICENSE);
+        ffStore.removeItem(LS_PRO_LAST_CHECK);
+        ffStore.removeItem(LS_PRO_FAIL_SINCE);
         showToast('⚠️ Pro subscription inactive. Reverted to Lite.');
       }
     })
     .catch(function(){
       if(getAuthToken()!==recheckToken)return;
       // Keep known Pro access through the existing grace period on verification failure.
-      var failSince=parseInt(localStorage.getItem(LS_PRO_FAIL_SINCE)||'0',10);
+      var failSince=parseInt(ffStore.getItem(LS_PRO_FAIL_SINCE)||'0',10);
       if(!failSince){
-        localStorage.setItem(LS_PRO_FAIL_SINCE,String(Date.now()));
+        ffStore.setItem(LS_PRO_FAIL_SINCE,String(Date.now()));
       } else if(Date.now()-failSince>PRO_GRACE_PERIOD){
-        localStorage.removeItem(LS_PRO);
-        localStorage.removeItem(LS_LICENSE);
-        localStorage.removeItem(LS_PRO_LAST_CHECK);
-        localStorage.removeItem(LS_PRO_FAIL_SINCE);
+        ffStore.removeItem(LS_PRO);
+        ffStore.removeItem(LS_LICENSE);
+        ffStore.removeItem(LS_PRO_LAST_CHECK);
+        ffStore.removeItem(LS_PRO_FAIL_SINCE);
         showToast('⚠️ Could not verify Pro license after 7 days offline. Reverted to Lite.');
       } else {
         showToast('🔄 Pro working offline — will verify when connected.','',2200);
@@ -9414,47 +9467,47 @@ function scheduleProRecheck(){
   } else {
     // ── FALLBACK PATH: not signed in — anonymous key check (migration/legacy path) ──
     // Keeps existing Pro users working while they transition to account-based auth.
-    var key=localStorage.getItem(LS_LICENSE);
+    var key=ffStore.getItem(LS_LICENSE);
     if(!key)return;
     fetch(VALIDATE_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({license_key:key})})
     .then(function(r){if(r.status===429||r.status>=500)throw new Error('validate http '+r.status);return r.json();})
     .then(function(data){
       if(data.valid){
-        localStorage.setItem(LS_PRO_LAST_CHECK,String(Date.now()));
-        localStorage.removeItem(LS_PRO_FAIL_SINCE);
+        ffStore.setItem(LS_PRO_LAST_CHECK,String(Date.now()));
+        ffStore.removeItem(LS_PRO_FAIL_SINCE);
       } else if(data.status==='server_error'||data.valid===undefined){
         // Backend hiccup — treat same as a network failure so that
         // a cancelled user cannot exploit repeated server errors to
         // keep refreshing into a valid state. Apply the 7-day grace period.
-        var failSince=parseInt(localStorage.getItem(LS_PRO_FAIL_SINCE)||'0',10);
+        var failSince=parseInt(ffStore.getItem(LS_PRO_FAIL_SINCE)||'0',10);
         if(!failSince){
-          localStorage.setItem(LS_PRO_FAIL_SINCE,String(Date.now()));
+          ffStore.setItem(LS_PRO_FAIL_SINCE,String(Date.now()));
         } else if(Date.now()-failSince>PRO_GRACE_PERIOD){
-          localStorage.removeItem(LS_PRO);
-          localStorage.removeItem(LS_LICENSE);
-          localStorage.removeItem(LS_PRO_LAST_CHECK);
-          localStorage.removeItem(LS_PRO_FAIL_SINCE);
+          ffStore.removeItem(LS_PRO);
+          ffStore.removeItem(LS_LICENSE);
+          ffStore.removeItem(LS_PRO_LAST_CHECK);
+          ffStore.removeItem(LS_PRO_FAIL_SINCE);
           showToast('⚠️ Could not verify Pro license after 7 days offline. Reverted to Lite.');
         } else {
           showToast('🔄 Pro working offline — will verify when connected.','',2200);
         }
       } else {
-        localStorage.removeItem(LS_PRO);
-        localStorage.removeItem(LS_LICENSE);
-        localStorage.removeItem(LS_PRO_LAST_CHECK);
-        localStorage.removeItem(LS_PRO_FAIL_SINCE);
+        ffStore.removeItem(LS_PRO);
+        ffStore.removeItem(LS_LICENSE);
+        ffStore.removeItem(LS_PRO_LAST_CHECK);
+        ffStore.removeItem(LS_PRO_FAIL_SINCE);
         showToast('⚠️ Pro subscription inactive. Reverted to Lite.');
       }
     })
     .catch(function(){
-      var failSince=parseInt(localStorage.getItem(LS_PRO_FAIL_SINCE)||'0',10);
+      var failSince=parseInt(ffStore.getItem(LS_PRO_FAIL_SINCE)||'0',10);
       if(!failSince){
-        localStorage.setItem(LS_PRO_FAIL_SINCE,String(Date.now()));
+        ffStore.setItem(LS_PRO_FAIL_SINCE,String(Date.now()));
       } else if(Date.now()-failSince>PRO_GRACE_PERIOD){
-        localStorage.removeItem(LS_PRO);
-        localStorage.removeItem(LS_LICENSE);
-        localStorage.removeItem(LS_PRO_LAST_CHECK);
-        localStorage.removeItem(LS_PRO_FAIL_SINCE);
+        ffStore.removeItem(LS_PRO);
+        ffStore.removeItem(LS_LICENSE);
+        ffStore.removeItem(LS_PRO_LAST_CHECK);
+        ffStore.removeItem(LS_PRO_FAIL_SINCE);
         showToast('⚠️ Could not verify Pro license after 7 days offline. Reverted to Lite.');
       } else {
         showToast('🔄 Pro working offline — will verify when connected.','',2200);
@@ -9465,8 +9518,21 @@ function scheduleProRecheck(){
 
 // Central function — updates ALL pro-related UI in one place.
 // Called from: submitGateCode, proUnlockWithCode, and window.onload.
+var ffLiteControls=null;
 function updateProUI(){
   try{
+    var button=document.getElementById('pro-hdr-btn');
+    var stripEl=document.getElementById('setup-pro-strip');
+    var label=stripEl&&stripEl.querySelector('div');
+    var activate=document.getElementById('setup-pro-btn');
+    if(!ffLiteControls&&button&&label)ffLiteControls={button:button.innerHTML,label:label.innerHTML,color:label.style.color};
+    if(!isPro()){
+      document.querySelectorAll('.pro-badge').forEach(function(b){b.style.display='';});
+      if(button&&ffLiteControls){button.innerHTML=ffLiteControls.button;button.classList.remove('unlocked');button.onclick=showGateForActivation;button.title='Activate Pro';}
+      if(label&&ffLiteControls){label.innerHTML=ffLiteControls.label;label.style.color=ffLiteControls.color;}
+      if(activate)activate.style.display='';
+      return;
+    }
     // Hide all PRO badges on gated features
     document.querySelectorAll('.pro-badge').forEach(function(b){b.style.display='none';});
     // Update header button
@@ -9533,7 +9599,7 @@ function proUnlockWithCode(code){
   .then(function(r){var s=r.status;return r.json().then(function(d){return{status:s,data:d};});})
   .then(function(res){
     if(res.status===200&&res.data.success){
-      try{localStorage.setItem(LS_PRO,'unlocked');localStorage.setItem(LS_LICENSE,code);}
+      try{ffStore.setItem(LS_PRO,'unlocked');ffStore.setItem(LS_LICENSE,code);}
       catch(e){console.warn('[FFTP] Pro key save failed:',e);}
       closeProModal();
       showToast('⭐ Pro unlocked! Enjoy all features.');
@@ -9798,7 +9864,7 @@ function processVoiceCommand2(text,confidence){
 (function initRosterPulse(){
   function isDefaultRoster(){
     try{
-      var saved=JSON.parse(localStorage.getItem(LS_ROSTER));
+      var saved=JSON.parse(ffStore.getItem(LS_ROSTER));
       if(!saved||!Array.isArray(saved))return true;
       for(var i=0;i<saved.length;i++){
         if(saved[i].name&&saved[i].name.indexOf('Player ')!==0)return false;
@@ -11908,9 +11974,32 @@ function withSupabaseAuthLock(sdkLock){
 }
 
 function initSupabaseAuth(){
+  function adopt(session,event){
+    var offline=event!=='SIGNED_OUT'&&!navigator.onLine;
+    if(!useAccountSession(session,offline))return;
+    updateAuthUI();
+    if(!CURRENT_USER)return;
+    ensureSyncOwner(CURRENT_USER.id);
+    if(event!=='TOKEN_REFRESHED'){
+      var expected=getAuthToken();
+      setTimeout(function(){
+        if(!expected||getAuthToken()!==expected)return;
+        ensureCoachProfile();try{loadCoachContactEmail();}catch(e){}
+        if(event==='SIGNED_IN'){
+          closeAuthModal();
+          AUTH_MKT_OPT_IN=false;
+          var cb=document.getElementById('auth-mkt-opt');if(cb)cb.checked=false;
+          if(!ffStore.getItem(LS_TOS_CONSENT))saveConsentLocally();
+          sendConsentToBackend(null);
+        }
+        postAuthRoute();
+        SYNC_ENGINE.downloadAll();
+      },0);
+    }
+  }
   try{
     if(typeof window.supabase==='undefined'||!window.supabase.createClient){
-      console.warn('Supabase JS SDK not loaded — auth disabled');
+      adopt(null,'INITIAL_SESSION');
       return;
     }
     var sdk=window.supabase;
@@ -11918,102 +12007,37 @@ function initSupabaseAuth(){
       typeof navigator.locks.request==='function'
       ? {auth:{lock:withSupabaseAuthLock(sdk.navigatorLock)}} : undefined;
     sbClient=sdk.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,authOptions);
-
-    // Listen for auth state changes (sign-in, sign-out, token refresh)
     sbClient.auth.onAuthStateChange(function(event,session){
-      AUTH_SESSION=session;
-      CURRENT_USER=session?session.user:null;
-      if(CURRENT_USER)ensureSyncOwner(CURRENT_USER.id);
-      updateAuthUI();
-
-      if(event==='SIGNED_IN'&&session){
-        closeAuthModal();
-        showToast('✅ Signed in as '+(CURRENT_USER.email||'').split('@')[0]);
-        // Upsert coach profile (captures marketing opt-in)
-        ensureCoachProfile();try{loadCoachContactEmail();}catch(e){}
-        AUTH_MKT_OPT_IN=false;
-        var mktCb=document.getElementById('auth-mkt-opt');
-        if(mktCb)mktCb.checked=false;
-        // Save consent locally if not already done, then send to backend WITH user_id via JWT
-        if(!localStorage.getItem(LS_TOS_CONSENT))saveConsentLocally();
-        setTimeout(function(){
-          // Send consent record — JWT in headers lets backend link to user_id
-          sendConsentToBackend(null);
-          // Route: check if Pro license linked → dismiss gate, or show license panel
-          postAuthRoute();
-          // Pull cloud data
-          SYNC_ENGINE.downloadAll();
-        },600);
-      }
-      if(event==='SIGNED_OUT'){
-        showToast('👤 Signed out');
-      }
+      adopt(session,event);
     });
-
-    // Restore existing session — returning authenticated user
+    // Fallback for older SDK behavior when no initial event was emitted.
     sbClient.auth.getSession().then(function(result){
-      if(result.data&&result.data.session){
-        AUTH_SESSION=result.data.session;
-        CURRENT_USER=result.data.session.user;
-        ensureSyncOwner(CURRENT_USER.id);
-        ensureCoachProfile();try{loadCoachContactEmail();}catch(e){}
-        updateAuthUI();
-        // Restore Pro even if a saved Lite choice keeps the welcome gate hidden.
-        setTimeout(postAuthRoute, 300);
-        // Pull cloud data for session-restored users.
-        // (onAuthStateChange only fires SIGNED_IN for fresh logins — not for session restores.
-        //  Without this call, returning users on a new device get empty UI until a manual reload.)
-        setTimeout(function(){
-          if(typeof SYNC_ENGINE!=='undefined'&&SYNC_ENGINE.downloadAll){
-            SYNC_ENGINE.downloadAll();
-          }
-        },800);
-      }
-    });
-
-    // ── PWA visibility-change auto-sync ──
-    // When the user returns to the app (e.g. after completing OAuth in Safari,
-    // or switching back from another app), re-check auth and pull cloud data.
-    var _lastVisCheck=0;
+      if(!ffBooted)adopt(result.data&&result.data.session,'INITIAL_SESSION');
+    }).catch(function(){if(!ffBooted)adopt(null,'INITIAL_SESSION');});
+    setTimeout(function(){if(!ffBooted)adopt(null,'INITIAL_SESSION');},6000);
+    var last=0;
     document.addEventListener('visibilitychange',function(){
-      if(document.hidden||!sbClient)return;
-      var now=Date.now();
-      if(now-_lastVisCheck<3000)return; // debounce 3s
-      _lastVisCheck=now;
+      if(document.hidden||ffSwitching||Date.now()-last<3000)return;
+      last=Date.now();
       sbClient.auth.getSession().then(function(result){
-        var sess=result.data&&result.data.session;
-        if(sess&&!CURRENT_USER){
-          // User just signed in via external flow (OAuth redirect)
-          AUTH_SESSION=sess;
-          CURRENT_USER=sess.user;
-          ensureSyncOwner(CURRENT_USER.id);
-          updateAuthUI();
-          ensureCoachProfile();try{loadCoachContactEmail();}catch(e){}
-          showToast('✅ Signed in as '+(CURRENT_USER.email||'').split('@')[0]);
-          if(!localStorage.getItem(LS_TOS_CONSENT))saveConsentLocally();
-          setTimeout(function(){
-            sendConsentToBackend(null);
-            postAuthRoute();
-            SYNC_ENGINE.downloadAll();
-          },600);
-        } else if(sess&&CURRENT_USER){
-          // Already signed in — just refresh data quietly
-          if(typeof SYNC_ENGINE!=='undefined'&&SYNC_ENGINE.downloadAll){
-            SYNC_ENGINE.downloadAll();
-          }
+        if(result.error)return;
+        var session=result.data&&result.data.session;
+        if(!session&&!CURRENT_USER)return;
+        if(!session||!CURRENT_USER||session.user.id!==CURRENT_USER.id){
+          adopt(session,session?'SIGNED_IN':'SIGNED_OUT');
+          return;
         }
-        // Re-establish stat coach channel if iOS killed the WebSocket while backgrounded
+        if(!useAccountSession(session,false))return;
+        SYNC_ENGINE.downloadAll();
         if(_cocoachActive&&syncSession){
-          var cs=cocoachChannel&&cocoachChannel.state;
-          if(!cs||cs==='closed'||cs==='errored'){
-            startCocoachChannel();
-          }
+          var state=cocoachChannel&&cocoachChannel.state;
+          if(!state||state==='closed'||state==='errored')startCocoachChannel();
         }
-      });
+      }).catch(function(){});
     });
-
   }catch(e){
     console.error('Supabase init error:',e);
+    if(!ffBooted)adopt(null,'INITIAL_SESSION');
   }
 }
 
@@ -12106,15 +12130,12 @@ function authSignInMicrosoft(){
 }
 
 function authSignOut(){
-  if(!sbClient)return;
-  // Flush anything still pending before the token goes away
-  try{SYNC_ENGINE.syncPending();}catch(e){}
-  sbClient.auth.signOut().then(function(){
-    CURRENT_USER=null;AUTH_SESSION=null;
-    updateAuthUI();
-    SYNC_ENGINE.clearLocalSyncState();
-    try{localStorage.removeItem(LS_SYNC_OWNER);}catch(e){}
-  });
+  if(!sbClient||ffSwitching)return;
+  // A failed logout must not discard the current owner's data or outbox.
+  sbClient.auth.signOut({scope:'local'}).then(function(result){
+    if(result&&result.error){showToast('Could not sign out. Please try again.');return;}
+    if(useAccountSession(null,false))updateAuthUI();
+  }).catch(function(){showToast('Could not sign out. Please try again.');});
 }
 
 /* ── ACCOUNT MENU (simple confirm-based for now) ── */
@@ -12123,12 +12144,12 @@ function openAccountMenu(){
   var email=CURRENT_USER.email||'Unknown';
   var queueLen=(SYNC_ENGINE.queue||[]).length;
   var offline=!navigator.onLine;
-  var last=parseInt(localStorage.getItem(LS_LAST_SYNC)||'0',10);
+  var last=parseInt(ffStore.getItem(LS_LAST_SYNC)||'0',10);
   var syncTxt=offline?'Offline — '+(queueLen?queueLen+' change'+(queueLen===1?'':'s')+' saved here, uploads when online':'everything saved on this device')
             :queueLen?queueLen+' change'+(queueLen===1?'':'s')+' uploading':'All synced'+(last?' · '+fmtAgo(last):'');
   var contact=getCoachContactEmail();
   var pro=isPro();
-  var proEnd=localStorage.getItem(LS_PRO_END);var proD=proEnd?new Date(proEnd):null;
+  var proEnd=ffStore.getItem(LS_PRO_END);var proD=proEnd?new Date(proEnd):null;
   var proTxt=!pro?'Lite':(proD&&!isNaN(proD)&&proD.getFullYear()<2090?'Pro · renews '+proD.toLocaleDateString('en-US',{month:'short',day:'numeric'}):'Pro');
   function row(icon,k,v,cls){return '<div class="acct-row">'+uiIcon(icon,18)+'<div><div class="acct-k">'+k+'</div><div class="acct-v'+(cls?' '+cls:'')+'">'+esc(v)+'</div></div></div>';}
   _sheetResolve=function(){};
@@ -12138,6 +12159,7 @@ function openAccountMenu(){
       +row('mail','Parents reach you at',contact||email)
       +row(offline?'cloudOff':'cloud','Cloud sync',syncTxt,offline||queueLen?'warn':'ok')
       +row('star','Plan',proTxt)
+      +(FFTPAccountStorage.legacyPresent()?'<p style="font-size:12px;color:var(--dim)">Older device-only data has not been moved or deleted. Keep this browser’s site data if you need to recover it.</p>':'')
       +'</div>'
       +'<div class="acct-actions">'
       +'<button type="button" class="sheet-btn gold" onclick="_sheetClose(true);promptCoachContactEmail()">'+uiIcon('pencil',14)+' Parent email</button>'
@@ -12152,7 +12174,7 @@ function openAccountMenu(){
    emails (and the Reply-To). Defaults to the sign-in email; coaches who sign in with a
    personal account can point parents at a team or business address instead. ── */
 var LS_COACH_CONTACT='ff_coach_contact_email';
-function getCoachContactEmail(){try{return localStorage.getItem(LS_COACH_CONTACT)||'';}catch(e){return '';}}
+function getCoachContactEmail(){try{return ffStore.getItem(LS_COACH_CONTACT)||'';}catch(e){return '';}}
 function promptCoachContactEmail(){
   if(!CURRENT_USER||!sbClient){showToast('⚠️ Sign in first');return;}
   var cur=getCoachContactEmail()||CURRENT_USER.email||'';
@@ -12163,7 +12185,7 @@ function promptCoachContactEmail(){
   sbClient.from('coach_profiles').update({contact_email:v||null,updated_at:new Date().toISOString()}).eq('id',CURRENT_USER.id)
   .then(function(r){
     if(r&&r.error){showToast('⚠️ Could not save: '+r.error.message);return;}
-    try{if(v)localStorage.setItem(LS_COACH_CONTACT,v);else localStorage.removeItem(LS_COACH_CONTACT);}catch(e){}
+    try{if(v)ffStore.setItem(LS_COACH_CONTACT,v);else ffStore.removeItem(LS_COACH_CONTACT);}catch(e){}
     showToast(v?'✉️ Parents will now contact you at '+v:'✉️ Using your sign-in email for parent contact');
   });
   });
@@ -12172,12 +12194,12 @@ function promptCoachContactEmail(){
 function loadCoachContactEmail(){
   if(!CURRENT_USER||!sbClient)return;
   sbClient.from('coach_profiles').select('contact_email').eq('id',CURRENT_USER.id).maybeSingle()
-  .then(function(r){var c=r&&r.data&&r.data.contact_email;try{if(c)localStorage.setItem(LS_COACH_CONTACT,c);else localStorage.removeItem(LS_COACH_CONTACT);}catch(e){}}).catch(function(){});
+  .then(function(r){var c=r&&r.data&&r.data.contact_email;try{if(c)ffStore.setItem(LS_COACH_CONTACT,c);else ffStore.removeItem(LS_COACH_CONTACT);}catch(e){}}).catch(function(){});
 }
 
 /* ── GET AUTH TOKEN (for API calls) ── */
 function getAuthToken(){
-  if(AUTH_SESSION&&AUTH_SESSION.access_token)return AUTH_SESSION.access_token;
+  if(!ffSwitching&&AUTH_SESSION&&AUTH_SESSION.access_token)return AUTH_SESSION.access_token;
   return null;
 }
 
@@ -12203,9 +12225,9 @@ function upsertCoachProfile(marketingOptIn){
 function ensureCoachProfile(){
   if(!sbClient||!CURRENT_USER)return;
   var pending=null;
-  try{pending=localStorage.getItem('ff_pending_mkt_opt');}catch(e){}
+  try{pending=sessionStorage.getItem('ff_pending_mkt_opt');}catch(e){}
   if(pending!==null){
-    try{localStorage.removeItem('ff_pending_mkt_opt');}catch(e){}
+    try{sessionStorage.removeItem('ff_pending_mkt_opt');}catch(e){}
     upsertCoachProfile(pending==='1');
     return;
   }
@@ -12237,15 +12259,15 @@ function checkAndLinkLicense(){
     if(getAuthToken()!==token)return;
     if(data.has_active_license===true){
       try{
-        localStorage.setItem(LS_PRO,'unlocked');
-        if(data.license_key)localStorage.setItem(LS_LICENSE,data.license_key);
+        ffStore.setItem(LS_PRO,'unlocked');
+        if(data.license_key)ffStore.setItem(LS_LICENSE,data.license_key);
       }catch(e){}
       updateProUI();
       if(data.auto_linked)showToast('🔗 Pro license auto-linked to your account!');
     }else{
       // If user has a local license key, try to link it
-      var localKey=localStorage.getItem(LS_LICENSE);
-      if(localKey&&localStorage.getItem(LS_PRO)==='unlocked'){
+      var localKey=ffStore.getItem(LS_LICENSE);
+      if(localKey&&ffStore.getItem(LS_PRO)==='unlocked'){
         linkLocalLicenseToAccount(localKey);
       }
     }
@@ -12272,10 +12294,10 @@ function linkLocalLicenseToAccount(key){
       // so the user knows to sign in with their purchase email instead.
       showToast('⚠️ Pro key mismatch: sign in with the email you used at checkout to activate Pro.');
       try{
-        localStorage.removeItem(LS_PRO);
-        localStorage.removeItem(LS_LICENSE);
-        localStorage.removeItem(LS_PRO_LAST_CHECK);
-        localStorage.removeItem(LS_PRO_FAIL_SINCE);
+        ffStore.removeItem(LS_PRO);
+        ffStore.removeItem(LS_LICENSE);
+        ffStore.removeItem(LS_PRO_LAST_CHECK);
+        ffStore.removeItem(LS_PRO_FAIL_SINCE);
       }catch(e){}
       updateProUI();
     }
@@ -12287,23 +12309,13 @@ function linkLocalLicenseToAccount(key){
 /* ════════════════════════════════════════════════════════════
    CLOUD SYNC ENGINE (offline-first, last-write-wins)
 ════════════════════════════════════════════════════════════ */
-/* ── Sync ownership ──
-   Version counters and the pending queue belong to ONE account. On a shared device,
-   a second coach signing in used to inherit the first coach's counters and could
-   upload the first coach's data under their own account. ensureSyncOwner() wipes
-   sync-tracking state when the account changes. */
-var LS_SYNC_OWNER='ff_sync_owner';
+/* Each rendered view and sync outbox has exactly one local owner. */
 var LS_SYNC_QUEUE='ff_sync_queue_v1';
 function syncOwnerId(){
-  if(CURRENT_USER&&CURRENT_USER.id)return CURRENT_USER.id;
-  try{return localStorage.getItem(LS_SYNC_OWNER)||null;}catch(e){return null;}
+  return !ffSwitching&&typeof ffScope==='string'&&ffScope.indexOf('user:')===0?ffScope.slice(5):null;
 }
 function ensureSyncOwner(uid){
-  if(!uid)return;
-  var prev=null;try{prev=localStorage.getItem(LS_SYNC_OWNER);}catch(e){}
-  if(prev&&prev!==uid){SYNC_ENGINE.clearLocalSyncState();}
-  try{localStorage.setItem(LS_SYNC_OWNER,uid);}catch(e){}
-  SYNC_ENGINE.loadQueue();
+  if(syncOwnerId()===uid)SYNC_ENGINE.loadQueue();
 }
 
 var SYNC_ENGINE={
@@ -12325,7 +12337,7 @@ var SYNC_ENGINE={
     this._loaded=true;
     var self=this;
     try{
-      var raw=localStorage.getItem(LS_SYNC_QUEUE);
+      var raw=ffStore.getItem(LS_SYNC_QUEUE);
       var arr=raw?JSON.parse(raw):[];
       if(Array.isArray(arr)&&arr.length)this.queue=this.mergeQueues(this.queue,arr);
     }catch(e){}
@@ -12352,23 +12364,12 @@ var SYNC_ENGINE={
     try{
       // localStorage: small items only (photos go to IndexedDB), never let a quota error take the rest down
       var small=q.filter(function(it){try{return JSON.stringify(it).length<=200000;}catch(e){return false;}});
-      if(small.length)localStorage.setItem(LS_SYNC_QUEUE,JSON.stringify(small));
-      else localStorage.removeItem(LS_SYNC_QUEUE);
+      if(small.length)ffStore.setItem(LS_SYNC_QUEUE,JSON.stringify(small));
+      else ffStore.removeItem(LS_SYNC_QUEUE);
     }catch(e){console.warn('[Sync] localStorage queue copy skipped (quota?)',e&&e.name);}
     try{idbKvPut('syncQueue',q.length?q:null);}catch(e){}
     try{renderCloudStatus();}catch(e){}
   },
-  clearLocalSyncState:function(){
-    this.queue=[];this._retryCount={};
-    try{
-      var del=[];
-      for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&(k.indexOf('ff_sync_ver:')===0||k.indexOf(LS_TOMB_PREFIX)===0))del.push(k);}
-      del.forEach(function(k){localStorage.removeItem(k);});
-      localStorage.removeItem(LS_SYNC_QUEUE);
-    }catch(e){}
-    try{idbKvPut('syncQueue',null);}catch(e){}
-  },
-
   /* Queue a data change for sync */
   queueChange:function(teamId,dataType,data){
     // Allow queuing while offline/not-yet-restored as long as this device has a known owner —
@@ -12380,7 +12381,7 @@ var SYNC_ENGINE={
       return !(item.teamId===teamId&&item.dataType===dataType);
     });
     var versionKey='ff_sync_ver:'+teamId+':'+dataType;
-    var localVersion=parseInt(localStorage.getItem(versionKey)||'0',10);
+    var localVersion=parseInt(ffStore.getItem(versionKey)||'0',10);
     this.queue.push({teamId:teamId,dataType:dataType,data:data,localVersion:localVersion,ts:Date.now()});
     this.persistQueue();
     this.scheduleSync();
@@ -12395,8 +12396,9 @@ var SYNC_ENGINE={
 
   /* Process the head of the queue */
   syncPending:function(){
-    if(this.syncInProgress||!CURRENT_USER||this.queue.length===0)return;
+    if(ffSwitching||this.syncInProgress||!CURRENT_USER||CURRENT_USER.id!==syncOwnerId()||this.queue.length===0)return;
     var self=this;
+    var owner=syncOwnerId();
     var token=getAuthToken();
     if(!token)return;
     this.syncInProgress=true;
@@ -12416,11 +12418,12 @@ var SYNC_ENGINE={
     })
     .then(function(r){httpStatus=r.status;return r.json().catch(function(){return {};});})
     .then(function(result){
+      if(ffSwitching||syncOwnerId()!==owner){self.syncInProgress=false;return;}
       var key=item.teamId+':'+item.dataType;
       if(result.success){
         var versionKey='ff_sync_ver:'+item.teamId+':'+item.dataType;
-        localStorage.setItem(versionKey,String(result.server_version));
-        try{localStorage.setItem(LS_LAST_SYNC,String(Date.now()));}catch(e){}
+        ffStore.setItem(versionKey,String(result.server_version));
+        try{ffStore.setItem(LS_LAST_SYNC,String(Date.now()));}catch(e){}
         self.queue.shift();
         delete self._retryCount[key];
 
@@ -12460,6 +12463,7 @@ var SYNC_ENGINE={
       }
     })
     .catch(function(err){
+      if(ffSwitching||syncOwnerId()!==owner){self.syncInProgress=false;return;}
       console.warn('[Sync] network error, will retry:',err&&err.message);
       self.syncInProgress=false;
       self.bumpRetry(item);
@@ -12490,12 +12494,12 @@ var SYNC_ENGINE={
     })
     .then(function(r){return r.json();})
     .then(function(result){
-      if(!result.success||!result.items||result.items.length===0)return;
+      if(getAuthToken()!==token||!result.success||!result.items||result.items.length===0)return;
       showSyncIndicator('syncing');
       var applied=0,queueTouched=false;
       result.items.forEach(function(item){
         var versionKey='ff_sync_ver:'+item.team_id+':'+item.data_type;
-        var localVer=parseInt(localStorage.getItem(versionKey)||'0',10);
+        var localVer=parseInt(ffStore.getItem(versionKey)||'0',10);
         if(item.version<=localVer)return; // local already at/after this version
         var pend=null;
         for(var pi=0;pi<self.queue.length;pi++){var q=self.queue[pi];if(q.teamId===item.team_id&&q.dataType===item.data_type){pend=q;break;}}
@@ -12506,16 +12510,16 @@ var SYNC_ENGINE={
           var mergedP=mergeCloudRecord(item.team_id,item.data_type,pend.data,item.data,item.last_modified_at,pend.ts);
           pend.data=mergedP;pend.localVersion=item.version;pend.ts=Date.now();
           applyCloudData(item.team_id,item.data_type,mergedP);
-          localStorage.setItem(versionKey,String(item.version));
+          ffStore.setItem(versionKey,String(item.version));
           queueTouched=true;applied++;
           return;
         }
         if(item.data_type==='season'){
           // Merge instead of replace so games saved while signed out / offline survive
-          var localSeason=[];try{localSeason=JSON.parse(localStorage.getItem('ff_season_'+item.team_id)||'[]')||[];}catch(e){}
+          var localSeason=[];try{localSeason=JSON.parse(ffStore.getItem('ff_season_'+item.team_id)||'[]')||[];}catch(e){}
           var merged=mergeSeasons(localSeason,item.data||[]);
           applyCloudData(item.team_id,'season',merged);
-          localStorage.setItem(versionKey,String(item.version));
+          ffStore.setItem(versionKey,String(item.version));
           var diff=false;try{diff=JSON.stringify(merged)!==JSON.stringify(item.data||[]);}catch(e){diff=true;}
           if(diff){
             // Local had games (or edits) the cloud lacks — push the merged copy up
@@ -12526,7 +12530,7 @@ var SYNC_ENGINE={
           return;
         }
         applyCloudData(item.team_id,item.data_type,item.data);
-        localStorage.setItem(versionKey,String(item.version));
+        ffStore.setItem(versionKey,String(item.version));
         applied++;
       });
       if(queueTouched){self.persistQueue();self.scheduleSync();}
@@ -12540,8 +12544,7 @@ var SYNC_ENGINE={
         // Full UI refresh from newly applied localStorage data
         try{
           // Re-seat active team (picks up downloaded teams list + persisted active team id)
-          var restoredActive=localStorage.getItem(LS_ACTIVE_TM)||ACTIVE_TEAM_ID||'default';
-          setActiveTeam(restoredActive);      // reloads colors, updates team label
+          initTeams();                        // choose a team from this account only
           LIVE_ROSTER=loadRosterData();
           rebuildFromRoster();
           if(typeof loadNotes==='function')loadNotes();
@@ -12602,14 +12605,14 @@ function recordTombstones(teamId,type,prevArr,nextArr,keyFn){
   try{
     var next={};(Array.isArray(nextArr)?nextArr:[]).forEach(function(x){var k=keyFn(x);if(k)next[k]=1;});
     var lsKey=LS_TOMB_PREFIX+teamId+':'+type;
-    var tomb=JSON.parse(localStorage.getItem(lsKey)||'{}')||{};
+    var tomb=JSON.parse(ffStore.getItem(lsKey)||'{}')||{};
     var now=Date.now(),changed=false;
     (Array.isArray(prevArr)?prevArr:[]).forEach(function(x){var k=keyFn(x);if(k&&!next[k]&&!tomb[k]){tomb[k]=now;changed=true;}});
     Object.keys(tomb).forEach(function(k){if(next[k]||now-tomb[k]>30*86400e3){delete tomb[k];changed=true;}});
-    if(changed){if(Object.keys(tomb).length)localStorage.setItem(lsKey,JSON.stringify(tomb));else localStorage.removeItem(lsKey);}
+    if(changed){if(Object.keys(tomb).length)ffStore.setItem(lsKey,JSON.stringify(tomb));else ffStore.removeItem(lsKey);}
   }catch(e){}
 }
-function loadTombstones(teamId,type){try{return JSON.parse(localStorage.getItem(LS_TOMB_PREFIX+teamId+':'+type)||'{}')||{};}catch(e){return {};}}
+function loadTombstones(teamId,type){try{return JSON.parse(ffStore.getItem(LS_TOMB_PREFIX+teamId+':'+type)||'{}')||{};}catch(e){return {};}}
 /* Local records first (local wins on a shared key), then server-only records — unless we
    deleted that record here after the server last wrote, in which case it stays deleted. */
 function mergeByKey(local,server,keyFn,tomb,serverModifiedAt){
@@ -12664,19 +12667,19 @@ function applyCloudData(teamId,dataType,data){
   try{
     switch(dataType){
       case 'roster':
-        localStorage.setItem('ff_roster_'+teamId,JSON.stringify(data));
+        ffStore.setItem('ff_roster_'+teamId,JSON.stringify(data));
         // Also update v1 key if this is the active team
-        if(teamId===ACTIVE_TEAM_ID)localStorage.setItem(LS_ROSTER,JSON.stringify(data));
+        if(teamId===ACTIVE_TEAM_ID)ffStore.setItem(LS_ROSTER,JSON.stringify(data));
         break;
       case 'season':
-        localStorage.setItem('ff_season_'+teamId,JSON.stringify(data));
-        if(teamId===ACTIVE_TEAM_ID)localStorage.setItem(LS_KEY,JSON.stringify(data));
+        ffStore.setItem('ff_season_'+teamId,JSON.stringify(data));
+        if(teamId===ACTIVE_TEAM_ID)ffStore.setItem(LS_KEY,JSON.stringify(data));
         break;
       case 'notes':
-        localStorage.setItem('ff_notes_'+teamId,JSON.stringify(data));
+        ffStore.setItem('ff_notes_'+teamId,JSON.stringify(data));
         break;
       case 'colors':
-        localStorage.setItem('ff_colors_'+teamId,JSON.stringify(data));
+        ffStore.setItem('ff_colors_'+teamId,JSON.stringify(data));
         break;
       case 'photos':
         // Photos are one global map on the device but are stored per team_id in the cloud
@@ -12691,18 +12694,18 @@ function applyCloudData(teamId,dataType,data){
         }catch(e){console.warn('[Sync] photos apply failed',e);}
         break;
       case 'plays':
-        localStorage.setItem('ff_plays',JSON.stringify(data));
+        ffStore.setItem('ff_plays',JSON.stringify(data));
         break;
       case 'teams':
-        localStorage.setItem(LS_TEAMS,JSON.stringify(data));
+        ffStore.setItem(LS_TEAMS,JSON.stringify(data));
         break;
       case 'scouting':
-        if(data&&typeof data==='object'&&!Array.isArray(data))localStorage.setItem(LS_SCOUT,JSON.stringify(data));
+        if(data&&typeof data==='object'&&!Array.isArray(data))ffStore.setItem(LS_SCOUT,JSON.stringify(data));
         break;
       case 'settings':
         // Apply individual settings
-        if(data.light_mode!==undefined)localStorage.setItem('ff_light_mode',data.light_mode);
-        if(data.onboarded!==undefined)localStorage.setItem('ff_onboarded',data.onboarded);
+        if(data.light_mode!==undefined)ffStore.setItem('ff_light_mode',data.light_mode);
+        if(data.onboarded!==undefined)ffStore.setItem('ff_onboarded',data.onboarded);
         break;
     }
   }catch(e){console.error('applyCloudData error:',e);}
@@ -12735,7 +12738,7 @@ function showSyncIndicator(state){
    is back online and the session is restored. isPro() is a local flag, so it works offline. */
 var _origSaveRosterData=saveRosterData;
 saveRosterData=function(roster){
-  var prev=null;try{prev=JSON.parse(localStorage.getItem(LS_ROSTER)||'null');}catch(e){}
+  var prev=null;try{prev=JSON.parse(ffStore.getItem(LS_ROSTER)||'null');}catch(e){}
   _origSaveRosterData(roster);
   if(syncOwnerId()&&typeof ACTIVE_TEAM_ID!=='undefined'&&ACTIVE_TEAM_ID){
     recordTombstones(ACTIVE_TEAM_ID,'roster',prev,roster,rosterKeyOf);
@@ -12763,7 +12766,7 @@ saveTeamColors=function(){
 
 var _origSaveTeams=saveTeams;
 saveTeams=function(teams){
-  var prev=null;try{prev=JSON.parse(localStorage.getItem(LS_TEAMS)||'null');}catch(e){}
+  var prev=null;try{prev=JSON.parse(ffStore.getItem(LS_TEAMS)||'null');}catch(e){}
   _origSaveTeams(teams);
   // 'teams' is a Pro-only sync type server-side; queuing it for Lite users produced a
   // guaranteed 403 that blocked the queue.
@@ -12779,7 +12782,7 @@ saveNote=function(name,val){
   _origSaveNote(name,val);
   if(syncOwnerId()&&typeof ACTIVE_TEAM_ID!=='undefined'&&ACTIVE_TEAM_ID){
     try{
-      var allNotes=JSON.parse(localStorage.getItem(currentNotesKey())||'{}');
+      var allNotes=JSON.parse(ffStore.getItem(currentNotesKey())||'{}');
       SYNC_ENGINE.queueChange(ACTIVE_TEAM_ID,'notes',allNotes);
     }catch(e){}
   }
@@ -12799,10 +12802,10 @@ savePhotos=function(p){
 function syncPlaysIfNeeded(){
   if(!syncOwnerId()||!isPro())return;
   try{
-    var existingPlays=JSON.parse(localStorage.getItem('ff_plays')||'null');
+    var existingPlays=JSON.parse(ffStore.getItem('ff_plays')||'null');
     if(!existingPlays||(Array.isArray(existingPlays)&&existingPlays.length===0))return;
     var versionKey='ff_sync_ver:_global:plays';
-    var localVersion=parseInt(localStorage.getItem(versionKey)||'0',10);
+    var localVersion=parseInt(ffStore.getItem(versionKey)||'0',10);
     if(localVersion===0){
       // Never synced to cloud — queue initial upload
       SYNC_ENGINE.queueChange('_global','plays',existingPlays);
@@ -12838,7 +12841,7 @@ document.addEventListener('visibilitychange',function(){if(document.hidden){try{
 
 // Detect plays saved by playdesigner.html while it's open in another tab/window
 window.addEventListener('storage',function(e){
-  if(e.key==='ff_plays'&&syncOwnerId()&&isPro()){
+  if(ffStore.matchesKey(e.key,'ff_plays')&&syncOwnerId()&&isPro()){
     try{
       var plays=JSON.parse(e.newValue||'[]');
       SYNC_ENGINE.queueChange('_global','plays',plays);
@@ -12855,12 +12858,12 @@ var RECAP_API_URL=SYNC_API_BASE+'/generate-game-recap';
 
 // Check if recaps are enabled (default: true for Pro)
 function isRecapEnabled(){
-  var v=localStorage.getItem('ff_recap_enabled');
+  var v=ffStore.getItem('ff_recap_enabled');
   // Default to true if never set
   return v===null?true:v==='true';
 }
 function setRecapEnabled(val){
-  localStorage.setItem('ff_recap_enabled',val?'true':'false');
+  ffStore.setItem('ff_recap_enabled',val?'true':'false');
 }
 
 // Capture the recap canvas as a base64 PNG data URL
@@ -12946,13 +12949,13 @@ function sendPostGameRecap(gameData,playerStats,scoreCardBase64,opts){
         showToast('📧 Recap already sent for this game — parents were emailed earlier.');
       } else {
         var count=data.emails_sent||0;
-        try{localStorage.setItem(LS_LAST_RECAP,JSON.stringify({ts:Date.now(),ok:true,n:count}));renderCloudStatus();}catch(e){}
+        try{ffStore.setItem(LS_LAST_RECAP,JSON.stringify({ts:Date.now(),ok:true,n:count}));renderCloudStatus();}catch(e){}
         showToast('\u{1F4E8} '+(data.resend?'Updated recaps':'Game recaps')+' sent to '+count+' parent'+(count!==1?'s':'')+'!');
         console.log('[game-recap] Success: '+count+' emails sent');
       }
     } else {
       console.warn('[game-recap] API returned error:',data.error);
-      try{localStorage.setItem(LS_LAST_RECAP,JSON.stringify({ts:Date.now(),ok:false}));renderCloudStatus();}catch(e){}
+      try{ffStore.setItem(LS_LAST_RECAP,JSON.stringify({ts:Date.now(),ok:false}));renderCloudStatus();}catch(e){}
       showToast('⚠️ Recap email error: '+(data.error||'something went wrong. Check your connection and try again.')+' — you can retry from Season → ✎ Edit → Send Recap Emails.');
     }
     done();

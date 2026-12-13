@@ -679,6 +679,12 @@
         </div>
     </main>
 
+    <script src="./account-storage.js"></script>
+    <script>
+      const ffScope = FFTPAccountStorage.active();
+      const ffStore = FFTPAccountStorage.open(ffScope);
+      FFTPAccountStorage.watch(ffScope, () => { document.body.hidden = true; window.location.reload(); });
+    </script>
     <script>
         // State
         let state = {
@@ -1092,7 +1098,7 @@
             };
 
             state.plays.push(play);
-            localStorage.setItem('ff_plays', JSON.stringify(state.plays));
+            ffStore.setItem('ff_plays', JSON.stringify(state.plays));
             loadPlays();
 
             // Reset form
@@ -1103,7 +1109,7 @@
         }
 
         function loadPlays() {
-            const stored = localStorage.getItem('ff_plays');
+            const stored = ffStore.getItem('ff_plays');
             state.plays = stored ? JSON.parse(stored) : [];
 
             document.getElementById('playCount').textContent = state.plays.length;
@@ -1236,7 +1242,7 @@
         function deletePlay(playId) {
             if (confirm('Delete this play?')) {
                 state.plays = state.plays.filter(p => p.id !== playId);
-                localStorage.setItem('ff_plays', JSON.stringify(state.plays));
+                ffStore.setItem('ff_plays', JSON.stringify(state.plays));
                 loadPlays();
             }
         }
@@ -1254,7 +1260,7 @@
 
         // Pro Check
         function checkPro() {
-            const isPro = localStorage.getItem('ff_pro_v1') === 'unlocked';
+            const isPro = ffStore.getItem('ff_pro_v1') === 'unlocked';
             document.getElementById('proGate').style.display = isPro ? 'none' : 'flex';
             return isPro;
         }
