@@ -2705,7 +2705,8 @@ body.dl-look:not(.light-mode):not(.sun-mode) .nup-chip{background:var(--dark3) !
       <button type="button" class="ract-btn ract-share" onclick="shareRoster()">&#128279; Share Roster</button>
       <button type="button" class="ract-btn ract-import-roster" onclick="openRosterImportModal()">&#128229; Import Roster</button>
       <button type="button" class="ract-btn ract-reset" onclick="resetToDefault()">&#8617; Reset to Default</button>
-      <button type="button" class="ract-btn" style="background:rgba(168,85,247,.1);border-color:rgba(168,85,247,.4);color:rgba(168,85,247,.9);" onclick="openConsentForm()">&#128203; Send Parent Consent Form</button>
+      <button type="button" class="ract-btn" style="background:rgba(168,85,247,.1);border-color:rgba(168,85,247,.4);color:rgba(168,85,247,.9);" onclick="openConsentForm()">&#128203; Photo Permission</button>
+    <button type="button" class="ract-btn" onclick="openParentEmailSignup()">&#128231; Parent Email Sign-Up</button>
       <button type="button" class="ract-btn" style="background:rgba(56,189,248,.1);border-color:rgba(56,189,248,.4);color:rgba(56,189,248,.9);" onclick="importParentPhotos()" title="Pull in photos parents attached to the consent form">&#128247; Import Parent Photos</button>
     </div>
   </div>
@@ -3059,9 +3060,61 @@ var DEFAULT_ROSTER=[
 ];
 var LS_ROSTER='ff_roster_v1';
 
+var PARENT_PLAYER_UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
+var PARENT_STAT_KEYS=['tds','catches','flags','ints','conv','qbTDs','qbConvs','qbInts','fumbles','blocks'];
+function keepParentPlayerId(p,out){
+  if(typeof p.parentPlayerId==='string'&&PARENT_PLAYER_UUID.test(p.parentPlayerId))out.parentPlayerId=p.parentPlayerId;
+  return out;
+}
+function parentRosterIdentity(stats){
+  var owner=syncOwnerId(),team=ACTIVE_TEAM_ID;
+  if(!owner||!team||!stats)return null;
+  var names=new Set(), ids=new Set(), players=[];
+  (LIVE_ROSTER||[]).forEach(function(p){
+    var n=(p.name||'').trim(),id=p.parentPlayerId;
+    if(!n||!PARENT_PLAYER_UUID.test(id||'')||!Object.hasOwn(stats,n))return;
+    if(names.has(n)||ids.has(id)){players=[];names.add(null);return;}
+    names.add(n);ids.add(id);players.push({id:id,name:n});
+  });
+  return players.length&&!names.has(null)?{owner:owner,team:team,season:inferSeasonName(),players:players}:null;
+}
+function preserveParentRosterIdentity(raw){
+  if(!raw||!PARENT_PLAYER_UUID.test(raw.owner||'')||typeof raw.team!=='string'||raw.team.length>72||
+     !/^(Spring|Summer|Fall|Winter) 20[0-9]{2}$/.test(raw.season||'')||
+     !Array.isArray(raw.players)||raw.players.length>50)return null;
+  var ids=new Set(), names=new Set(), out=[];
+  for(var item of raw.players){
+    if(!item||!PARENT_PLAYER_UUID.test(item.id||'')||typeof item.name!=='string'||!item.name||item.name.length>80||
+       ids.has(item.id)||names.has(item.name))return null;
+    ids.add(item.id);names.add(item.name);out.push({id:item.id,name:item.name});
+  }
+  return {owner:raw.owner,team:raw.team,season:raw.season,players:out};
+}
+function parentStatsForGame(game){
+  var p=preserveParentRosterIdentity(game&&game.parentRoster),m=game&&game.playerStats;
+  if(!p||!m||p.owner!==syncOwnerId()||p.team!==ACTIVE_TEAM_ID)return [];
+  return p.players.filter(function(x){return Object.hasOwn(m,x.name);}).map(function(x){
+    var row=m[x.name]||{},stats={};
+    PARENT_STAT_KEYS.forEach(function(k){var n=row[k];if(Number.isSafeInteger(n)&&n>=0&&n<=2000)stats[k]=n;});
+    return {id:x.id,stats:stats};
+  });
+}
+function parentSeasonStats(games,season){
+  var totals=new Map();
+  (games||[]).forEach(function(g){
+    if(!g.parentRoster||g.parentRoster.season!==season)return;
+    parentStatsForGame(g).forEach(function(p){
+      var t=totals.get(p.id)||{id:p.id,games:0,stats:{}};
+      t.games++;
+      PARENT_STAT_KEYS.forEach(function(k){t.stats[k]=(t.stats[k]||0)+(p.stats[k]||0);});
+      totals.set(p.id,t);
+    });
+  });
+  return Array.from(totals.values()).filter(function(x){return x.games<=200;});
+}
 function migratePlayer(p){
   // Migrate old {first,last,num} format to new {name,num} format
-  if(p.name) return {name:p.name,num:p.num||0,qb:!!p.qb};
+  if(p.name) return keepParentPlayerId(p,{name:p.name,num:p.num||0,qb:!!p.qb});
   var initial=(p.last||'').charAt(0).toUpperCase();
   var nm=(p.first||'Player').trim()+(initial?' '+initial+'.':'');
   return {name:nm,num:p.num||0,qb:!!p.qb};
@@ -3087,6 +3140,7 @@ function loadRosterData(){
         // Sanitize names from URL param to prevent XSS — strip any HTML tags, limit length
         return decoded.map(migratePlayer).map(function(p){
           p.name=escHtml(String(p.name||'')).slice(0,40);
+          delete p.parentPlayerId; // Never use IDs from a shared roster.
           return p;
         });
       }
@@ -4373,6 +4427,8 @@ function buildGameRecord(us,them){
     playerStats[name]={catches:c,tds:t,flags:f,ints:ii,conv:cv,qbTDs:qbt,qbInts:qbi,qbConvs:qbc,fumbles:fu,blocks:bl,snapO:snapO,snapD:snapD,score:score};
   });
   var game={id:Date.now(),date:G.date||new Date().toISOString().split('T')[0],team:G.team,opp:G.opp,us:us,them:them,quarters:G.quarters,qb:G.qb,qbs:gameQBs(),qbHistory:(G.qbHistory||[]).slice(),mvp:mvps[0]?mvps[0].name:'',playerStats:playerStats,absent:G.absent.slice(),penUs:penUs,penThem:penThem};
+  var parentIdentity=parentRosterIdentity(playerStats);
+  if(parentIdentity)game.parentRoster=parentIdentity;
   return {game:game,playerStats:playerStats,mvps:mvps};
 }
 // Once a game is saved to the season it must never be re-offered for "Resume" or saved
@@ -4405,11 +4461,10 @@ function finalizeGame(){
     var _recapGame=game,_recapStats=playerStats;
     setTimeout(function(){
       openRecapCard(us,them,mvps,gamesAfter,{qb:_endQb,qbStats:_endQbSt});
-      // Auto-send AI recap emails to parents (background, non-blocking)
+      // Optional private recap email, independent of saving the game.
       // Wait a beat for the canvas to fully render before capturing
       setTimeout(function(){
-        var scoreCardImg=captureRecapCanvas();
-        sendPostGameRecap(_recapGame,_recapStats,scoreCardImg);
+        sendPostGameRecap(_recapGame,_recapStats,null);
       },800);
     },600);
   } else {
@@ -5006,7 +5061,7 @@ function seasonPlayerList(v){
   if(!Array.isArray(v))throw new Error('Invalid player list');
   return v.map(seasonPlayerName);
 }
-function normalizeSeasonGame(g){
+function normalizeSeasonGame(g,preserveEmailIdentity){
   if(!seasonMap(g))throw new Error('Invalid game');
   var date=seasonText(g.date,10);
   if(date&&(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date+'T12:00:00Z'))||new Date(date+'T12:00:00Z').toISOString().slice(0,10)!==date))throw new Error('Invalid game date');
@@ -5037,17 +5092,18 @@ function normalizeSeasonGame(g){
       return {from:entry.from?seasonPlayerName(entry.from):null,to:seasonPlayerName(entry.to),q:seasonNumber(entry.q,1,99),ts:seasonNumber(entry.ts,0,Number.MAX_SAFE_INTEGER)};
     });
   }
+  if(preserveEmailIdentity){var ctx=preserveParentRosterIdentity(g.parentRoster);if(ctx)out.parentRoster=ctx;}
   ['updatedAt','penUs','penThem'].forEach(function(k){
     if(g[k]!=null)out[k]=seasonNumber(g[k],0,Number.MAX_SAFE_INTEGER);
   });
   return out;
 }
-function normalizeSeasonRecords(records,strict){
+function normalizeSeasonRecords(records,strict,preserveEmailIdentity){
   if(!Array.isArray(records))throw new Error('Expected a list of season games.');
   var games=[],seen=new Set();
   records.forEach(function(raw,i){
     try{
-      var game=normalizeSeasonGame(raw);
+      var game=normalizeSeasonGame(raw,preserveEmailIdentity);
       if(seen.has(game.id))throw new Error('Duplicate game ID');
       seen.add(game.id);games.push(game);
     }catch(e){
@@ -5059,7 +5115,7 @@ function normalizeSeasonRecords(records,strict){
 function parseSeasonBackup(data){
   return normalizeSeasonRecords(seasonMap(data)?data.season:data,true);
 }
-function readSeasonRecords(strict){return normalizeSeasonRecords(JSON.parse(ffStore.getItem(LS_KEY)||'[]'),strict);}
+function readSeasonRecords(strict){return normalizeSeasonRecords(JSON.parse(ffStore.getItem(LS_KEY)||'[]'),strict,true);}
 function loadSeason(){
   try{return readSeasonRecords(false);}
   catch(e){return [];}
@@ -5071,7 +5127,7 @@ function saveSeason(games,replaceConfirmed){
       catch(e){showToast('Season contains unreadable data. Restore a verified backup before editing.');return false;}
     }
     var valid;
-    try{valid=normalizeSeasonRecords(games,true);}
+    try{valid=normalizeSeasonRecords(games,true,!replaceConfirmed);}
     catch(e){showToast('Season not saved: '+e.message);return false;}
     ffStore.setItem(LS_KEY,JSON.stringify(valid));
     return true;
@@ -5099,10 +5155,9 @@ function endAndSave(){
     var _easGame=game,_easStats=playerStats;
     setTimeout(function(){
       openRecapCard(us,them,mvps,games,{qb:_eas_qb,qbStats:_eas_qbSt});
-      // Auto-send AI recap emails to parents (background, non-blocking)
+      // Optional private recap email, independent of saving the game.
       setTimeout(function(){
-        var scoreCardImg=captureRecapCanvas();
-        sendPostGameRecap(_easGame,_easStats,scoreCardImg);
+        sendPostGameRecap(_easGame,_easStats,null);
       },800);
     },600);
   } else {
@@ -6296,7 +6351,7 @@ function resendRecapForEditedGame(){
   if(!isPro()){proGate('recap',function(){});return;}
   if(!CURRENT_USER||!AUTH_SESSION){showToast('⚠️ Sign in to send recap emails');return;}
   var btn=document.getElementById('egm-recap-btn');
-  appConfirm({title:'Resend recap emails?',body:'Your edits are saved first, then every parent who completed the consent form for '+getActiveTeamName()+' gets an updated recap marked as a correction.',ok:'Save & Send',gold:true,icon:'mail'}).then(function(yes){if(!yes)return;
+  appConfirm({title:'Resend recap emails?',body:'Your edits are saved first. Guardians who opted in and received the original recap can get one corrected recap for their own player.',ok:'Save & Send',gold:true,icon:'mail'}).then(function(yes){if(!yes)return;
     var game=saveEditedGame();
     if(!game)return;
     if(btn){btn.disabled=true;btn.textContent='Sending…';}
@@ -6306,7 +6361,7 @@ function resendRecapForEditedGame(){
 
 function exportSeason(){
   try{
-    var data={season:readSeasonRecords(true),exported:new Date().toISOString(),team:G.team||'My Team'};
+    var data={season:normalizeSeasonRecords(readSeasonRecords(true),true),exported:new Date().toISOString(),team:G.team||'My Team'};
     var blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
     var url=URL.createObjectURL(blob);
     var a=document.createElement('a');a.href=url;a.download='season-'+new Date().toISOString().split('T')[0]+'.json';a.click();URL.revokeObjectURL(url);
@@ -6588,7 +6643,17 @@ function saveRoster(){
   var seen=new Set(),dupe=null;
   LIVE_ROSTER.forEach(function(p){var k=(p.name||'').trim().toLowerCase();if(seen.has(k)&&!dupe)dupe=p.name;seen.add(k);});
   if(dupe){showToast('⚠️ Duplicate name: "'+dupe+'" — add a last initial to tell them apart');return;}
-  LIVE_ROSTER.forEach(function(p){p.name=(p.name||'').trim();});
+  var oldRoster=[];
+  try{oldRoster=JSON.parse(ffStore.getItem(LS_ROSTER)||'[]');}catch(e){}
+  if(!Array.isArray(oldRoster))oldRoster=[];
+  LIVE_ROSTER.forEach(function(p){
+    p.name=(p.name||'').trim();
+    var old=oldRoster.find(function(x){return x&&x.parentPlayerId===p.parentPlayerId&&x.parentPlayerId;});
+    if(old&&String(old.name||'').trim().toLowerCase()===p.name.toLowerCase())return;
+    // A newly added player or changed identity gets a fresh unlinked ID.
+    if(window.crypto&&typeof window.crypto.randomUUID==='function')p.parentPlayerId=window.crypto.randomUUID();
+    else delete p.parentPlayerId;
+  });
   LIVE_ROSTER=sortRoster(LIVE_ROSTER); // always alphabetized once saved
   saveRosterData(LIVE_ROSTER);
   rebuildFromRoster();
@@ -8110,12 +8175,12 @@ function refreshRsvps(force){
   if(!token||!navigator.onLine||!loadSchedule().length)return;
   if(!force&&Date.now()-SCHED_LAST_FETCH<60000)return;
   SCHED_LAST_FETCH=Date.now();
-  fetch(schedApi()+'?team_id='+encodeURIComponent(schedTeamId()),{headers:{'Authorization':'Bearer '+token}})
+  fetch(schedApi()+'?protocol=2&team_id='+encodeURIComponent(schedTeamId())+'&season_name='+encodeURIComponent(inferSeasonName()),{headers:{'Authorization':'Bearer '+token}})
     .then(function(r){return r.ok?r.json():null;})
     .then(function(d){
       if(!d||!d.success)return;
       var rs={},rm={};
-      (d.rsvps||[]).forEach(function(x){(rs[x.game_id]=rs[x.game_id]||{})[rsvpNameKey(x.player_name)]=x.status;});
+      (d.rsvps||[]).forEach(function(x){(rs[x.game_id]=rs[x.game_id]||{})[x.player_id||rsvpNameKey(x.player_name)]=x.status;});
       (d.reminders||[]).forEach(function(x){rm[x.game_id]={send_count:x.send_count,last_sent_at:x.last_sent_at};});
       SCHED_RSVP=rs;SCHED_REM=rm;
       renderScheduleBox(true);
@@ -8198,16 +8263,20 @@ function schedDelete(id){
     });
   },250);
 }
+function parentRsvpFor(m,name){
+  var p=(LIVE_ROSTER||[]).find(function(r){return r.name===name;});
+  return (p&&p.parentPlayerId&&m[p.parentPlayerId])||m[rsvpNameKey(name)];
+}
 function schedWho(id){
   var g=schedFind(id);if(!g)return;
   var m=SCHED_RSVP[id]||{};
   var rows=ALL_PLAYERS.map(function(name){
-    var st=m[rsvpNameKey(name)];
+    var st=parentRsvpFor(m,name);
     return '<div class="sched-who"><span>'+esc(dispName(name))+'</span><span class="sched-chip'+(st?' '+st:'')+'">'+(st==='in'?'In':st==='out'?'Out':'No answer')+'</span></div>';
   }).join('');
   _sheetResolve=function(){};
   _sheetOpen({title:'vs '+g.opponent+' · '+schedWhen(g),icon:'users',
-    customHtml:'<div class="sched-list">'+rows+'</div><p style="font-size:12px;color:var(--dim);margin-bottom:10px">Answers come from the In / Out buttons in the reminder email. Families without a consent form on file are not emailed.</p>',
+    customHtml:'<div class="sched-list">'+rows+'</div><p style="font-size:12px;color:var(--dim);margin-bottom:10px">Answers come from the In / Out buttons in the reminder email. Only guardians who opt in to reminders are emailed.</p>',
     btnsHtml:'<button type="button" class="sheet-btn wide" onclick="_sheetClose(true);setTimeout(openSchedule,250)">Back</button>'});
 }
 function schedRemind(id){
@@ -8217,17 +8286,17 @@ function schedRemind(id){
     if(!token){showToast('⚠️ Sign in to email reminders');return;}
     if(!navigator.onLine){showToast('📴 You’re offline — connect to email a reminder');return;}
     setTimeout(function(){
-      appConfirm({title:'Email a game reminder?',body:'vs '+g.opponent+' · '+schedWhen(g)+'\nEvery family with a consent form on file gets one email with In / Out buttons. Families who unsubscribed are skipped.',ok:'Send reminder',icon:'mail'}).then(function(yes){
+      appConfirm({title:'Email a game reminder?',body:'vs '+g.opponent+' · '+schedWhen(g)+'\nGuardians who opted in to game reminders get one email with In / Out buttons.',ok:'Send reminder',icon:'mail'}).then(function(yes){
         if(!yes)return;
         showToast('📧 Sending reminder…');
         fetch(schedApi(),{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},
-          body:JSON.stringify({team_id:schedTeamId(),team_name:getActiveTeamName(),season_name:inferSeasonName(),
-            game:{id:g.id,date:g.date,time:schedTime(g.time||''),opponent:g.opponent,location:g.location||''}})})
+          body:JSON.stringify({protocol:2,team_id:schedTeamId(),team_name:getActiveTeamName(),season_name:inferSeasonName(),
+            game:{id:g.id}})})
         .then(function(r){return r.json().then(function(d){return {ok:r.ok,d:d};});})
         .then(function(x){
           if(!x.ok||!x.d.success){showToast('⚠️ '+((x.d&&x.d.error)||'Reminder could not be sent'));return;}
           var n=x.d.emails_sent||0;
-          showToast(n?'📧 Reminder emailed to '+n+' famil'+(n===1?'y':'ies'):'📋 No reminder sent — no consent forms on file for this team and season');
+          showToast(n?'📧 Reminder emailed to '+n+' famil'+(n===1?'y':'ies'):(x.d.duplicate?'📋 Reminder already requested for this game':(x.d.failed?'⚠️ No reminder delivery confirmed':'📋 No guardian has opted in to reminders for this season')));
           refreshRsvps(true);
         })
         .catch(function(){showToast('⚠️ Reminder could not be sent — check your connection');});
@@ -8242,7 +8311,7 @@ function schedUse(id){
   if(d)d.value=g.date;
   var m=SCHED_RSVP[id]||{},n=0;
   ALL_PLAYERS.forEach(function(name){
-    if(m[rsvpNameKey(name)]==='out'&&name!==G.qb&&!isAbsent(name)){G.absent.push(name);n++;}
+    if(parentRsvpFor(m,name)==='out'&&name!==G.qb&&!isAbsent(name)){G.absent.push(name);n++;}
   });
   buildAbsentList();
   showToast('✅ vs '+g.opponent+' loaded'+(n?' · '+n+' marked absent from RSVPs':''));
@@ -8823,9 +8892,9 @@ function renderConsentBar(){
 }
 function copyConsentReminder(){
   var missing=consentMissingNames();
-  if(!missing.length){showToast('✅ Every parent has signed!');return;}
+  if(!missing.length){showToast('Photo permission is on file for each player.');return;}
   var teamName=getActiveTeamName();
-  var msg='Hi '+teamName+' families! Quick reminder — I still need the photo & media consent form for: '+missing.join(', ')+'. It takes about 2 minutes and gets your player into the post-game recap emails. Tap the consent link I shared earlier (or ask me to resend it). Thanks!';
+  var msg='Hi '+teamName+' families! Quick reminder — I still need the photo & media consent form for: '+missing.join(', ')+'. This only covers photo permission. Parent emails have their own optional sign-up. Tap the consent link I shared earlier (or ask me to resend it). Thanks!';
   var done=function(){showToast('📋 Reminder copied for '+missing.length+' player'+(missing.length===1?'':'s'));};
   if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(msg).then(done).catch(function(){prompt('Copy this reminder:',msg);});}
   else{prompt('Copy this reminder:',msg);}
@@ -8856,18 +8925,13 @@ function sendSeasonReportCards(){
   proGate('seasonCards',function(){
     var token=getAuthToken?getAuthToken():null;
     if(!token||!CURRENT_USER){showToast('⚠️ Sign in to send report cards');return;}
-    var agg=aggregateSeasonForCards();
-    if(!agg.games){showToast('⚠️ No saved games yet — finish the season first');return;}
-    if(!agg.players.length){showToast('⚠️ Roster is empty');return;}
-    var teamName=getActiveTeamName(),season=(typeof inferSeasonName==='function')?inferSeasonName():'Season';
-    var missing=(CONSENT_STATUS.names&&CONSENT_STATUS.key===consentCacheKey())?consentMissingNames():null;
-    var msg='Send '+season+' report cards for '+teamName+'?\n\n'+agg.games+' games · record '+agg.record.wins+'-'+agg.record.losses+(agg.record.ties?'-'+agg.record.ties:'')+'\n'+agg.players.length+' players on roster'
-      +(missing?'\n'+(agg.players.length-missing.length)+' parent'+((agg.players.length-missing.length)===1?'':'s')+' will be emailed (only consented parents receive one)':'\nOnly parents with a consent form on file will be emailed.')
-      +'\n\nThis is meant to be sent ONCE at the end of the season.';
-    appConfirm({title:'Send '+season+' report cards?',body:msg.replace(/^[^\n]*\n\n/,''),ok:'Send Report Cards',gold:true,icon:'mail'}).then(function(yes){if(!yes)return;
-    showToast('📝 Writing report cards… this takes about 20 seconds');
+    var season=inferSeasonName(),activeTeam=ACTIVE_TEAM_ID||'default',owner=CURRENT_USER.id,players=parentSeasonStats(loadSeason(),season);
+    if(!players.length){showToast('No games with verified player IDs this season. Older games stay in your coaching history.');return;}
+    appConfirm({title:'Send '+season+' report cards?',body:'Only guardians who opted in get a report for their own player. Older game history is not included.',ok:'Send Report Cards',gold:true,icon:'mail'}).then(function(yes){if(!yes)return;
+    if(!CURRENT_USER||CURRENT_USER.id!==owner||ACTIVE_TEAM_ID!==activeTeam){showToast('Your team changed. Try again from the correct team.');return;}
+    showToast('Preparing private report cards…');
     fetch(SYNC_API_BASE+'/generate-season-cards',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},
-      body:JSON.stringify({team_id:ACTIVE_TEAM_ID||'default',team_name:teamName,season_name:season,record:agg.record,total_games:agg.games,players:agg.players})})
+      body:JSON.stringify({protocol:2,team_id:activeTeam,season_name:season,parent_players:players})})
     .then(function(r){return r.json().catch(function(){return {};}).then(function(j){j._status=r.status;return j;});})
     .then(function(d){
       if(!d.success){showToast('⚠️ Report cards failed: '+(d.error||('HTTP '+d._status)));return;}
@@ -9892,6 +9956,35 @@ function deactivateStatCoach(){
   if(inactive)inactive.style.display='flex';
   if(active)active.style.display='none';
   showToast('🤝 Stat Coach deactivated');
+}
+
+function openParentEmailSignup(){
+  var team=ACTIVE_TEAM_ID,owner=CURRENT_USER&&CURRENT_USER.id,token=getAuthToken();
+  if(!team||!owner||!token){showToast('Sign in and select a team first.');return;}
+  var s=inferSeasonName(), folks=(LIVE_ROSTER||[]).filter(function(p){return PARENT_PLAYER_UUID.test(p.parentPlayerId||'');});
+  if(!folks.length){showToast('Save and sync your roster before inviting a guardian.');return;}
+  _sheetResolve=function(){};
+  _sheetOpen({title:'Invite a parent to choose emails',icon:'mail',
+    customHtml:'<p>Send one sign-up link to a verified parent or guardian. They choose game recaps, season report cards, and reminders separately. This does not change photo permission.</p>'
+      +'<label for="parent-email-player">Player</label><select class="sheet-input" id="parent-email-player">'
+      +folks.map(function(p){return '<option value="'+p.parentPlayerId+'">'+escHtml(p.name)+'</option>';}).join('')
+      +'</select><label for="parent-email-address">Guardian email</label><input class="sheet-input" type="email" id="parent-email-address" maxlength="254" autocomplete="off" required>'
+      +'<p role="status" id="parent-email-status" aria-live="polite"></p>',
+    btnsHtml:'<button type="button" class="sheet-btn" onclick="_sheetClose(true)">Cancel</button><button type="button" class="sheet-btn gold" id="parent-email-send">Send sign-up email</button>'});
+  document.getElementById('parent-email-send').addEventListener('click',async function(e){
+    var btn=e.currentTarget,field=document.getElementById('parent-email-address'),status=document.getElementById('parent-email-status');
+    if(!field.reportValidity())return;
+    if(!CURRENT_USER||CURRENT_USER.id!==owner||ACTIVE_TEAM_ID!==team){status.textContent='Your team changed. Reopen this form.';return;}
+    btn.disabled=true;status.textContent='Requesting the sign-up email…';
+    try{
+      var r=await fetch(SYNC_API_BASE+'/parent-communications',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+getAuthToken()},
+        body:JSON.stringify({action:'invite',team_id:team,season_name:s,player_id:document.getElementById('parent-email-player').value,email:field.value.trim()})});
+      var d=await r.json();
+      if(!r.ok||!d.success){status.textContent=d.error||'No email was confirmed.';btn.disabled=false;return;}
+      status.textContent=d.already_enrolled?'That guardian already has email preferences.':'The sign-up email was accepted. The guardian is not subscribed until they choose.';
+      field.value='';
+    }catch(_err){status.textContent='No email was confirmed. Check your connection.';btn.disabled=false;}
+  });
 }
 
 // Open consent form — passes team name, season, and coach uid for pre-fill + ownership
@@ -13764,7 +13857,7 @@ function sendPostGameRecap(gameData,playerStats,scoreCardBase64,opts){
   if(!isPro()||!CURRENT_USER||!AUTH_SESSION){done();return;}
   if(!opts.resend&&!isRecapEnabled()){done();return;}
   if(!opts.resend&&!opts.confirmed&&getRecapMode()==='ask'){
-    appConfirm({title:'Email game recaps to parents?',body:'Each family with a consent form on file gets a short recap of their own player. Families who unsubscribed are skipped.',ok:'Send recaps',cancel:'Not this game',icon:'mail'})
+    appConfirm({title:'Email game recaps to parents?',body:'Only guardians who opted in receive their own player’s recap. No other player’s stats, photo, or shared image is included.',ok:'Send recaps',cancel:'Not this game',icon:'mail'})
       .then(function(yes){if(yes){opts.confirmed=true;sendPostGameRecap(gameData,playerStats,scoreCardBase64,opts);}else{done();}});
     return;
   }
@@ -13780,17 +13873,18 @@ function sendPostGameRecap(gameData,playerStats,scoreCardBase64,opts){
   // (previous hardcoded 0 caused every game after the first to hit duplicate detection)
   var gameIndex=gameData.id||Date.now();
 
+  var privatePlayers=parentStatsForGame(gameData);
+  if(!privatePlayers.length||!gameData.parentRoster){if(opts.resend)showToast('This game has no verified player IDs for parent email. Your edits are saved.');done();return;}
   var payload={
+    protocol:2,
     team_id:teamId,
     team_name:teamName,
-    season_name:seasonName,
-    opponent:gameData.opp||'Opponent',
+    season_name:gameData.parentRoster.season,
     game_date:gameData.date||new Date().toISOString().split('T')[0],
     score_us:gameData.us||0,
     score_them:gameData.them||0,
     game_index:gameIndex,
-    player_stats:playerStats,
-    score_card_base64:scoreCardBase64||null,
+    parent_players:privatePlayers,
     resend:!!opts.resend
   };
 
@@ -13809,16 +13903,17 @@ function sendPostGameRecap(gameData,playerStats,scoreCardBase64,opts){
     if(data.success){
       if(data.skipped){
         console.log('[game-recap] Skipped: '+data.reason);
-        if(data.reason==='no_consented_parents'){
-          showToast('📋 No parent recap emails sent — no parents have completed the consent form yet. Go to Roster → Send Parent Consent Form.');
+        if(data.reason==='no_verified_parent_opt_ins'){
+          showToast('📋 No guardian has opted in to recaps. Go to Roster → Parent Email Sign-Up.');
         } else {
           showToast('📋 Recap email skipped: '+(data.reason||'unknown reason'));
         }
-      } else if(data.cached){
+      } else if(data.cached||data.duplicate&&!data.emails_sent&&!data.failed){
         console.log('[game-recap] Already sent for this game');
         showToast('📧 Recap already sent for this game — parents were emailed earlier.');
       } else {
         var count=data.emails_sent||0;
+        if(data.failed&&!count){showToast('No recap delivery was confirmed. No automatic retry was scheduled.');done();return;}
         try{ffStore.setItem(LS_LAST_RECAP,JSON.stringify({ts:Date.now(),ok:true,n:count}));renderCloudStatus();}catch(e){}
         showToast('\u{1F4E8} '+(data.resend?'Updated recaps':'Game recaps')+' sent to '+count+' parent'+(count!==1?'s':'')+'!');
         console.log('[game-recap] Success: '+count+' emails sent');

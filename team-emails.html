@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://api.cgmaxfftp.com; script-src 'sha256-RBkbKfL3OH7IE4g5WHFZwOqnrTcJYr11m+ECKKKbakA='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Team email preferences | CGMax FFTP</title>
+<style>
+:root{color-scheme:light;font:16px/1.55 system-ui,sans-serif;color:#182a25;background:#eef4f0}*{box-sizing:border-box}body{margin:0}main{max-width:36rem;margin:clamp(1rem,5vw,4rem) auto;padding:clamp(1rem,5vw,2rem);background:white;border:1px solid #c8dcd0;border-radius:1.25rem}header p{color:#205f4a;font-weight:800;letter-spacing:.16em;font-size:.8rem}h1{line-height:1.12;margin:.5rem 0 1rem;font-size:clamp(1.75rem,8vw,2.45rem)}fieldset{padding:0;margin:1rem 0;border:0}legend{font-weight:750}label{display:flex;min-height:46px;gap:.7rem;align-items:center;padding:.55rem 0;border-bottom:1px solid #dfebe3}input{flex:none;width:1.25rem;height:1.25rem;accent-color:#23634b}button{font:inherit;font-weight:700;min-height:46px;border-radius:.6rem;padding:.5rem .9rem;border:1px solid #205f4a;background:#205f4a;color:white;cursor:pointer}button.secondary{background:white;color:#205f4a}button:disabled{opacity:.6;cursor:default}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #9b5600;outline-offset:3px}.actions{display:flex;gap:.55rem;flex-wrap:wrap}p[role]{min-height:1.6rem}a{color:#174e3a}small{color:#364943}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<header><p>CGMAX FFTP</p><h1 id="title">Team emails</h1></header>
+<p id="context">Checking your link…</p>
+<form id="prefs" hidden>
+<fieldset><legend>Choose what you receive</legend>
+<label><input type="checkbox" name="recap"> Game recaps for your player</label>
+<label><input type="checkbox" name="report"> Season report card for your player</label>
+<label><input type="checkbox" name="reminder"> Game reminders with In / Out replies</label>
+</fieldset>
+<label id="guardian-row"><input type="checkbox" name="guardian"> I am this player’s parent or legal guardian.</label>
+<p><small>These choices are optional and apply only to this player and season. They don’t change photo permission. Recaps and reports contain only this player’s stats, not photos or other players’ details.</small></p>
+<div class="actions"><button id="save" type="submit">Save choices</button><button id="stop" type="button" class="secondary">Unsubscribe from all</button></div>
+</form>
+<div id="rsvp" hidden>
+<div class="actions"><button id="in" type="button">In</button><button id="out" type="button" class="secondary">Out</button></div>
+</div>
+<p id="status" role="status" aria-live="polite"></p>
+<footer><small><a href="./privacy.html">Privacy</a> · <a href="mailto:cgmaxfftp@itcc.llc">Contact CGMax support</a></small></footer>
+</main>
+<script>
+(function(){
+  'use strict';
+  const q=new URLSearchParams(location.hash.slice(1)), mode=q.get('mode'), id=q.get('id'), key=q.get('key'), game=q.get('game');
+  if(location.hash)history.replaceState(null,'',location.pathname);
+  const $=id=>document.getElementById(id), form=$('prefs'), rsvp=$('rsvp'), status=$('status'), intro=$('context');
+  const present=['recap','report','reminder'];
+  const field=k=>form.elements.namedItem(k);
+  if(!['invite','manage','rsvp'].includes(mode)||!id||!key){intro.textContent='Open the link in the email from CGMax. If it expired, ask your coach for a new link.';return;}
+  async function request(operation,extra){
+    const res=await fetch('https://api.cgmaxfftp.com/api/parent-communications',{
+      method:'POST',cache:'no-store',referrerPolicy:'no-referrer',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({action:mode==='rsvp'?'rsvp':'preferences',mode,id,key,game,operation,...extra})
+    });
+    const body=await res.json().catch(()=>({}));
+    if(!res.ok||!body.success)throw new Error(body.error||'Could not save your choice. Try again or contact your coach.');
+    return body;
+  }
+  function displayChoices(choices){
+    present.forEach(k=>{field(k).checked=choices?.[k]===true;field(k).disabled=mode==='manage'&&!field(k).checked;});
+  }
+  function showReply(value){
+    ['in','out'].forEach(k=>$(k).setAttribute('aria-pressed',String(value===k)));
+  }
+  const opButtons=[$('save'),$('stop'),$('in'),$('out')];
+  let busy=false;
+  async function save(operation,extra){
+    if(busy)return;
+    busy=true;opButtons.forEach(x=>x.disabled=true);status.textContent='Saving…';
+    try{
+      const result=await request(operation,extra);
+      if(mode==='rsvp'){
+        showReply(result.status);
+        status.textContent=result.status==='in'?'Saved: In.':'Saved: Out.';
+      }else{
+        if(mode==='invite'){
+          form.hidden=true;
+          intro.textContent='Your choices are saved. Future emails include a link to turn them off.';
+        }else{displayChoices(result.choices);}
+        status.textContent=result.choices&&present.some(k=>result.choices[k])?'Preferences saved.':'Saved. All team emails for this player are off.';
+      }
+    }catch(e){status.textContent=e.message||'Could not save. Check your connection.';}
+    finally{busy=false;opButtons.forEach(x=>x.disabled=false);}
+  }
+  form.addEventListener('submit',e=>{
+    e.preventDefault();
+    if(mode==='invite'&&!field('guardian').checked){status.textContent='Confirm you are the parent or legal guardian first.';field('guardian').focus();return;}
+    const choices=Object.fromEntries(present.map(k=>[k,field(k).checked]));
+    save('save',{choices,guardian:field('guardian').checked});
+  });
+  $('stop').addEventListener('click',()=>save('stop',{}));
+  ['in','out'].forEach(v=>$(v).addEventListener('click',()=>save('save',{status:v})));
+  request('view',{}).then(d=>{
+    if(mode==='rsvp'){
+      $('title').textContent='Game RSVP';
+      const g=d.game||{};
+      intro.textContent=[d.player,g.date,g.time,g.opponent?'vs '+g.opponent:'',g.location].filter(Boolean).join(' · ');
+      showReply(d.status);rsvp.hidden=false;
+    }else{
+      intro.textContent='Preferences for '+d.player+' · '+d.season;
+      $('guardian-row').hidden=mode!=='invite';$('stop').hidden=mode==='invite';
+      displayChoices(d.choices);form.hidden=false;
+    }
+  }).catch(e=>{intro.textContent=e.message||'Could not open this link. Please try again.';});
+})();
+</script>
+</body>
+</html>
