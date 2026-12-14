@@ -65,9 +65,9 @@ button[disabled]{opacity:.55;cursor:default;}
   function paint(){
     msg.innerHTML='';
     var b=document.createElement('b');b.textContent=who||'your player';
-    if(out){msg.append('Team emails about ',b,' are turned off for this address.');go.textContent='Turn emails back on';go.className='';}
+    if(out){msg.append('Team emails about ',b,' are turned off for this address.');msg.append(' For new email preferences, ask your coach for a team email sign-up link.');}
     else{msg.append('Stop game recaps, game reminders and season report cards about ',b,' from coming to this address?');go.textContent='Unsubscribe';go.className='gold';}
-    btns.hidden=false;note.hidden=false;
+    btns.hidden=out;note.hidden=false;
   }
   if(!id||!sig){bad();return;}
   fetch(API+'?id='+encodeURIComponent(id)+'&sig='+encodeURIComponent(sig))
@@ -79,13 +79,13 @@ button[disabled]{opacity:.55;cursor:default;}
     }).catch(function(){bad('Could not reach the server. Check your connection and reload this page.');});
   go.addEventListener('click',function(){
     go.disabled=true;say('Saving…');
-    fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:id,sig:sig,action:out?'resubscribe':'unsubscribe'})})
+    fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:id,sig:sig,action:'unsubscribe'})})
       .then(function(r){return r.json().then(function(d){return {ok:r.ok,d:d};});})
       .then(function(x){
         go.disabled=false;
         if(!x.ok||!x.d.success){say((x.d&&x.d.error)||'Could not save your choice. Please try again.','err');return;}
         out=!!x.d.opted_out;paint();
-        say(out?'Done. You will not get these emails.':'Done. Team emails are back on.','ok');
+        say('Your preferences are saved.','ok');
       }).catch(function(){go.disabled=false;say('Could not reach the server. Please try again.','err');});
   });
 })();
