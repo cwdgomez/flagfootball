@@ -1127,6 +1127,42 @@ body.bx-look:not(.light-mode):not(.sun-mode) .rot-sec-lbl,body.bx-look:not(.ligh
 body.bx-look:not(.light-mode):not(.sun-mode) .rbtn{border-radius:10px;}
 body.bx-look:not(.light-mode):not(.sun-mode) .sheet-btn{background:var(--dark4);border-color:var(--bx-line);}
 /* ── LOOK PICKER (Account → Change look) ── */
+/* ── SCHEDULE, ROTATION PLAN, FAIR-PLAY REPORT (token-based, so every look styles them) ── */
+.sched-box{background:var(--dark2);border:1px solid var(--dark5);border-radius:12px;padding:11px 13px;margin:6px 0 4px;}
+.sched-top{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.sched-lbl{font-family:var(--font-ui,'Barlow Condensed',sans-serif);font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--dim);}
+.sched-game{font-family:var(--font-ui,'Barlow Condensed',sans-serif);font-size:17px;font-weight:700;color:var(--txt);margin-top:2px;}
+.sched-meta{font-family:var(--font-body,'Barlow',sans-serif);font-size:13px;color:var(--dim);line-height:1.4;}
+.sched-btns{display:flex;gap:8px;margin-top:10px;}
+.sched-btn{flex:1;min-height:44px;border-radius:10px;border:1px solid var(--dark5);background:var(--dark3);color:var(--txt);font-family:var(--font-ui,'Barlow Condensed',sans-serif);font-size:13px;font-weight:700;letter-spacing:.5px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 10px;}
+.sched-btn.pri{background:var(--txt);color:var(--dark);border-color:transparent;}
+.sched-list{display:flex;flex-direction:column;gap:8px;margin:4px 0 12px;max-height:48vh;overflow-y:auto;}
+.sched-item{background:var(--dark3);border:1px solid var(--dark5);border-radius:12px;padding:10px 12px;}
+.sched-item.past{opacity:.55;}
+.sched-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;}
+.sched-chip{font-family:var(--font-ui,'Barlow Condensed',sans-serif);font-size:12px;font-weight:700;border-radius:6px;padding:2px 8px;background:var(--dark4);color:var(--dim);}
+.sched-chip.in{background:var(--gdim);color:var(--green);}
+.sched-chip.out{background:var(--rdim);color:var(--rose);}
+.sched-acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;}
+.sched-acts .sched-btn{flex:1 1 auto;min-height:40px;font-size:12px;}
+.sched-form label{display:block;font-family:var(--font-ui,'Barlow Condensed',sans-serif);font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--dim);margin:8px 0 4px;}
+.sched-form .sheet-input{margin:0;}
+.sched-who{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 2px;border-bottom:1px solid var(--dark5);font-family:var(--font-body,'Barlow',sans-serif);font-size:15px;color:var(--txt);}
+.plan-box{background:var(--dark2);border:1px solid var(--dark5);border-radius:13px;padding:12px;margin-bottom:11px;}
+.plan-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;}
+.plan-title{font-family:var(--font-ui,'Barlow Condensed',sans-serif);font-size:13px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--txt);display:inline-flex;align-items:center;gap:6px;}
+.plan-row{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--dark5);}
+.plan-side{flex:none;width:70px;font-family:var(--font-ui,'Barlow Condensed',sans-serif);font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding-top:1px;}
+.plan-side.o{color:var(--green);}.plan-side.d{color:var(--blue);}.plan-side.s{color:var(--dim);}
+.plan-names{flex:1;font-family:var(--font-body,'Barlow',sans-serif);font-size:14px;color:var(--txt);line-height:1.4;}
+.fp-table{width:100%;border-collapse:collapse;font-family:var(--font-body,'Barlow',sans-serif);font-size:14px;color:var(--txt);}
+.fp-table th{font-family:var(--font-ui,'Barlow Condensed',sans-serif);font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--dim);text-align:center;padding:4px;}
+.fp-table th:first-child,.fp-table td:first-child{text-align:left;}
+.fp-table td{padding:7px 4px;border-top:1px solid var(--dark5);text-align:center;}
+.fp-bar{height:6px;border-radius:3px;background:var(--dark4);min-width:54px;}
+.fp-bar i{display:block;height:6px;border-radius:3px;background:var(--green);}
+.fp-low .fp-bar i{background:var(--orange);}
+.fp-low td:first-child{color:var(--orange);font-weight:700;}
 .look-row{display:flex;flex-direction:column;align-items:stretch;gap:6px;background:var(--dark2);border:1px solid var(--dark5);border-radius:12px;padding:10px 8px 8px;margin:6px 0;}
 .look-row-lbl{flex:none;padding-left:5px;font-family:var(--font-ui,'Barlow Condensed',sans-serif);font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--txt);}
 .look-seg{flex:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;background:var(--dark3);border-radius:9px;padding:3px;}
@@ -1903,6 +1939,29 @@ body.tf-look:not(.light-mode):not(.sun-mode) .rbtn,body.tf-look:not(.light-mode)
   .psc-avatar-wrap{width:128px;height:128px;}
   .psc-avatar-inner{width:104px;height:104px;}
 }
+
+/* ── LOOKS: remaining screens (season, roster, trends, sheets and modals) ── */
+body.dl-look:not(.light-mode):not(.sun-mode) .podium-player-name{color:var(--txt) !important;}
+body.dl-look:not(.light-mode):not(.sun-mode) .podium-player-pts,body.dl-look:not(.light-mode):not(.sun-mode) .podium-player-pts span{color:var(--dim) !important;}
+body.dl-look:not(.light-mode):not(.sun-mode) .podium-block-lbl{color:var(--txt) !important;opacity:.72;}
+body.dl-look:not(.light-mode):not(.sun-mode) .pcc-name,body.dl-look:not(.light-mode):not(.sun-mode) .opp-name{color:var(--txt);}
+body.dl-look:not(.light-mode):not(.sun-mode) .pcc-pts{color:var(--dim);}
+body.dl-look:not(.light-mode):not(.sun-mode) .sact-btn,body.dl-look:not(.light-mode):not(.sun-mode) .ract-btn,body.dl-look:not(.light-mode):not(.sun-mode) .sum-act-btn,body.dl-look:not(.light-mode):not(.sun-mode) .sum-act-btn span{color:var(--txt) !important;}
+body.dl-look:not(.light-mode):not(.sun-mode) .sact-btn .pro-badge,body.dl-look:not(.light-mode):not(.sun-mode) .sum-act-btn .pro-badge{color:#111 !important;}
+body.dl-look:not(.light-mode):not(.sun-mode) .coppa-notice{color:#9A3412;}
+body.dl-look:not(.light-mode):not(.sun-mode) .btn-new-team,body.dl-look:not(.light-mode):not(.sun-mode) .timer-start-btn,body.dl-look:not(.light-mode):not(.sun-mode) .statcard-dl-btn{color:#fff !important;}
+body.dl-look:not(.light-mode):not(.sun-mode) .statcard-player-btn.sel{background:#FFD23F;border-color:#FFD23F;color:#111;}
+body.dl-look:not(.light-mode):not(.sun-mode) .rbtn.ro.on{background:var(--green);border-color:var(--green);color:#fff;}
+body.dl-look:not(.light-mode):not(.sun-mode) .rbtn.rd.on{background:var(--blue);border-color:var(--blue);color:#fff;}
+body.dl-look:not(.light-mode):not(.sun-mode) .sheet-btn.gold{background:var(--txt);border-color:transparent;color:#fff;}
+body.dl-look:not(.light-mode):not(.sun-mode) #pro-upgrade-modal [style*="color:rgba(255,215,0"],body.dl-look:not(.light-mode):not(.sun-mode) #pro-upgrade-modal [style*="color:#f59e0b"]{color:var(--s) !important;}
+body.dl-look:not(.light-mode):not(.sun-mode) #pro-upgrade-modal input{min-width:0;}
+body.dl-look:not(.light-mode):not(.sun-mode) .ghc-result,body.bx-look:not(.light-mode):not(.sun-mode) .ghc-result,body.tf-look:not(.light-mode):not(.sun-mode) .ghc-result{white-space:nowrap;}
+body.tf-look:not(.light-mode):not(.sun-mode) .podium-block-lbl.third,body.tf-look:not(.light-mode):not(.sun-mode) .podium-player-pts span{color:#F2C078 !important;}
+body.tf-look:not(.light-mode):not(.sun-mode) .pcc-pts{color:rgba(255,255,255,.7);}
+body.tf-look:not(.light-mode):not(.sun-mode) .sact-btn,body.tf-look:not(.light-mode):not(.sun-mode) .ract-btn{color:var(--txt) !important;}
+body.tf-look:not(.light-mode):not(.sun-mode) .coppa-notice{color:#FFC59A;}
+body.dl-look:not(.light-mode):not(.sun-mode) .nup-chip{background:var(--dark3) !important;border-color:var(--dark5) !important;color:var(--txt) !important;}
 </style>
 <script src="./account-storage.js"></script>
 <style>
@@ -2201,6 +2260,9 @@ body.tf-look:not(.light-mode):not(.sun-mode) .rbtn,body.tf-look:not(.light-mode)
         <button type="button" data-look="turf" onclick="setLook('turf')">Turf</button>
       </div>
     </div>
+
+    <!-- SEASON SCHEDULE: next game, RSVP counts, one-tap load (rendered by renderScheduleBox) -->
+    <div class="sched-box" id="sched-box"></div>
 
     <div class="setup-section-lbl lbl-ic"><svg xmlns="http://www.w3.org/2000/svg" class="ui-ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2h6a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2 M9 12h6 M9 16h4"/></svg>Game Setup</div>
     <div class="fg"><label>Opponent Team</label>
@@ -3142,7 +3204,7 @@ function saveGameState(){
         team:G.team,coach:G.coach,opp:G.opp,date:G.date,quarters:G.quarters,
         maxOnField:G.maxOnField,
         qb:G.qb,cq:G.cq,scores:G.scores,stats:G.stats,rots:G.rots,
-        absent:G.absent,tab:G.tab,last:G.last,scoreLog:G.scoreLog||null
+        absent:G.absent,tab:G.tab,last:G.last,scoreLog:G.scoreLog||null,plan:G.plan||null
       },
       pen:{us:penUs,them:penThem},
       roster:ALL_PLAYERS.slice(),
@@ -3481,8 +3543,10 @@ function buildAbsentList(){
       +'<button type="button" class="absent-toggle'+(abs?' active':'')+'" onclick="toggleAbsent(\''+escA(name)+'\')">'+( abs?'🚫 Absent':'Present')+'</button>';
     el.appendChild(row);
   });
+  try{renderScheduleBox();}catch(e){}
 }
 function toggleAbsent(name){
+  /* (schedule card is refreshed from buildAbsentList) */
   var idx=G.absent.indexOf(name);
   if(idx>=0)G.absent.splice(idx,1);else G.absent.push(name);
   buildAbsentList();
@@ -3798,13 +3862,15 @@ function startGame(){
     G.quarters=parseInt(document.getElementById('su-q').value);
     G.maxOnField=parseInt(document.getElementById('su-field').value)||6;
     MAX_ON_FIELD=G.maxOnField;
-    G.cq=1;G.expP=null;G.expR=null;G.last=null;G.tab='stats';
+    G.cq=1;G.expP=null;G.expR=null;G.last=null;G.tab='stats';G.plan=null;
     clearSavedGameState(); // fresh game — wipe any old saved state
     // Save team name into the teams list
     var teams=loadTeams();
     var tidx=teams.findIndex(function(t){return t.id===ACTIVE_TEAM_ID;});
     if(tidx>=0&&teams[tidx].name!==teamName){teams[tidx].name=teamName;saveTeams(teams);var lbl=document.getElementById('tsw-name');if(lbl)lbl.textContent=teamName;}
+    var setupAbsent=(G.absent||[]).slice(); // absences ticked on this setup screen (or filled in from RSVPs)
     initState();
+    G.absent=setupAbsent.filter(function(n){return ALL_PLAYERS.indexOf(n)>=0&&n!==G.qb;});
     resetPenalties();
     document.getElementById('hdr-team').textContent=G.team.toUpperCase();
     document.getElementById('sc-us-name').textContent=G.team.toUpperCase().slice(0,9);
@@ -4176,7 +4242,7 @@ function renderRots(){
       +'<div class="snap-hist">'+(r.history.length?'<span class="sh-lbl">History: </span>'+hist:'<span class="sh-lbl">No plays yet this quarter</span>')+'</div>'
       +'</div>';
   });
-  content.innerHTML=html;
+  content.innerHTML=rotPlanHtml()+html;
 }
 
 var MAX_ON_FIELD=6; // Default — updated from G.maxOnField when game starts
@@ -4462,6 +4528,7 @@ function renderSummary(){
       +'<tbody>'+prows+'</tbody>'
     +'</table></div>'
     +'<div class="sum-lbl lbl-ic">'+uiIcon('clock',14)+'Play Time</div>'
+    +'<button type="button" class="sched-btn" style="width:100%;margin:0 0 10px" onclick="proGate(\'fairplay\',openFairPlay)">'+uiIcon('users',14)+' Fair-play report'+(isPro()?'':' <span class="pro-badge">PRO</span>')+'</button>'
     +'<div style="display:flex;gap:14px;margin-bottom:7px">'
       +'<span style="font-family:var(--font-ui,Barlow Condensed,sans-serif);font-size:12px;font-weight:700;color:var(--green)">■ OFFENSE</span>'
       +'<span style="font-family:var(--font-ui,Barlow Condensed,sans-serif);font-size:12px;font-weight:700;color:var(--blue)">■ DEFENSE</span>'
@@ -7938,6 +8005,8 @@ function setLook(look){
   showToast(look?LOOKS[look].name+' look is on':'Classic look restored');
 }
 function toggleLook(){setLook(lookIsOn()?null:'broadcast');}
+// Added to the links a coach shares so parents and the stat coach see the same look
+function lookParam(){var l=currentLook();return (l&&LOOKS[l])?'&look='+l:'';}
 function openLookPicker(){
   var cur=currentLook();
   function opt(id,name,desc,sw){
@@ -7954,6 +8023,371 @@ function openLookPicker(){
       +opt('turf','Turf','Field green, chalk white and gold, with block lettering',['#0C4A32','#FFFFFF','#FFD21F'])
       +'</div><p style="font-size:12px;color:var(--dim);margin-bottom:10px">Broadcast, Daylight and Turf are previews. Some screens still use the classic layout.</p>',
     btnsHtml:'<button type="button" class="sheet-btn wide" onclick="_sheetClose(true)">Close</button>'});
+}
+
+/* ════════════════════════════════════════════════════════════
+   PARENT EMAIL CONTROLS — when post-game recap emails go out
+   'auto' = send when a game is saved · 'ask' = confirm each time · 'off' = never
+   (Parents can also unsubscribe themselves from the link in any team email.)
+════════════════════════════════════════════════════════════ */
+var LS_RECAP_MODE='ff_recap_mode';
+function getRecapMode(){
+  var m=null;try{m=ffStore.getItem(LS_RECAP_MODE);}catch(e){}
+  if(m==='auto'||m==='ask'||m==='off')return m;
+  return isRecapEnabled()?'auto':'off';
+}
+function setRecapMode(m){
+  if(m!=='auto'&&m!=='ask'&&m!=='off')return;
+  try{ffStore.setItem(LS_RECAP_MODE,m);}catch(e){}
+  setRecapEnabled(m!=='off');
+  showToast(m==='auto'?'✅ Recap emails send automatically':m==='ask'?'✅ You will be asked before each recap send':'✅ Recap emails are off');
+}
+function recapModeLabel(){var m=getRecapMode();return m==='auto'?'Auto':m==='ask'?'Ask first':'Off';}
+function openRecapModePicker(){
+  var cur=getRecapMode();
+  function opt(id,name,desc){
+    return '<button type="button" class="look-opt'+(cur===id?' sel':'')+'" onclick="_sheetClose(true);setRecapMode('+"'"+id+"'"+')">'
+      +'<span><span class="look-name">'+name+(cur===id?' · current':'')+'</span><span class="look-desc">'+desc+'</span></span></button>';
+  }
+  _sheetResolve=function(){};
+  _sheetOpen({title:'Recap emails to parents',icon:'mail',
+    customHtml:'<div class="look-opts">'
+      +opt('auto','Send automatically','Every saved game emails each consent-form family their own player’s recap')
+      +opt('ask','Ask me first','After each game you confirm before anything is sent')
+      +opt('off','Off','No recap emails. Season report cards are still sent only when you generate them')
+      +'</div><p style="font-size:12px;color:var(--dim);margin-bottom:10px">Every team email has an unsubscribe link, so a parent can also stop them without asking you.</p>',
+    btnsHtml:'<button type="button" class="sheet-btn wide" onclick="_sheetClose(true)">Close</button>'});
+}
+
+/* ════════════════════════════════════════════════════════════
+   SEASON SCHEDULE + PARENT RSVPs
+   The schedule is a per-team list saved on the device and synced as data_type
+   'schedule'. Reminder emails (Pro) go through /api/game-reminder; parents answer
+   In / Out from the email and the answers come back here.
+════════════════════════════════════════════════════════════ */
+var SCHED_RSVP={};      // game id → { nameKey: 'in' | 'out' }
+var SCHED_REM={};       // game id → { send_count, last_sent_at }
+var SCHED_LAST_FETCH=0;
+function schedApi(){return SYNC_API_BASE+'/game-reminder';}
+function schedTeamId(){return ACTIVE_TEAM_ID||'default';}
+function schedKey(){return 'ff_schedule_'+schedTeamId();}
+function schedToday(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function loadSchedule(){try{var a=JSON.parse(ffStore.getItem(schedKey())||'[]');return Array.isArray(a)?a:[];}catch(e){return [];}}
+function saveSchedule(list){
+  list.sort(function(a,b){return (a.date+(a.time||'')).localeCompare(b.date+(b.time||''));});
+  try{ffStore.setItem(schedKey(),JSON.stringify(list));}catch(e){}
+  try{if(typeof SYNC_ENGINE!=='undefined'&&syncOwnerId())SYNC_ENGINE.queueChange(schedTeamId(),'schedule',list);}catch(e){}
+  renderScheduleBox();
+}
+function schedFind(id){return loadSchedule().filter(function(g){return g.id===id;})[0]||null;}
+function schedNext(){var t=schedToday();return loadSchedule().filter(function(g){return g.date>=t;})[0]||null;}
+function schedTime(t){var m=/^(\d{1,2}):(\d{2})$/.exec(t||'');if(!m)return t||'';var h=+m[1];return ((h%12)||12)+':'+m[2]+(h<12?' AM':' PM');}
+function schedWhen(g){
+  var d=new Date(g.date+'T12:00:00');
+  var txt=isNaN(d)?g.date:d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+  return txt+(g.time?' · '+schedTime(g.time):'');
+}
+// Same matching the backend uses: "Grayson G." and "grayson gomez" both become "grayson g"
+function rsvpNameKey(n){
+  var t=String(n||'').toLowerCase().replace(/[^a-z0-9\s]/g,'').trim().split(/\s+/).filter(Boolean);
+  if(!t.length)return '';if(t.length===1)return t[0];
+  return t[0]+' '+t[t.length-1].charAt(0);
+}
+function rsvpCounts(id){
+  var m=SCHED_RSVP[id]||{},c={in:0,out:0};
+  Object.keys(m).forEach(function(k){if(m[k]==='in')c.in++;else if(m[k]==='out')c.out++;});
+  return c;
+}
+function rsvpChips(id){
+  var c=rsvpCounts(id);if(!c.in&&!c.out)return '';
+  return '<div class="sched-chips"><span class="sched-chip in">'+c.in+' in</span><span class="sched-chip out">'+c.out+' out</span></div>';
+}
+function refreshRsvps(force){
+  var token=(typeof getAuthToken==='function')?getAuthToken():null;
+  if(!token||!navigator.onLine||!loadSchedule().length)return;
+  if(!force&&Date.now()-SCHED_LAST_FETCH<60000)return;
+  SCHED_LAST_FETCH=Date.now();
+  fetch(schedApi()+'?team_id='+encodeURIComponent(schedTeamId()),{headers:{'Authorization':'Bearer '+token}})
+    .then(function(r){return r.ok?r.json():null;})
+    .then(function(d){
+      if(!d||!d.success)return;
+      var rs={},rm={};
+      (d.rsvps||[]).forEach(function(x){(rs[x.game_id]=rs[x.game_id]||{})[rsvpNameKey(x.player_name)]=x.status;});
+      (d.reminders||[]).forEach(function(x){rm[x.game_id]={send_count:x.send_count,last_sent_at:x.last_sent_at};});
+      SCHED_RSVP=rs;SCHED_REM=rm;
+      renderScheduleBox(true);
+    }).catch(function(){});
+}
+function renderScheduleBox(skipFetch){
+  var el=document.getElementById('sched-box');if(!el)return;
+  var list=loadSchedule(),g=schedNext();
+  if(!g){
+    el.innerHTML='<div class="sched-top"><div><div class="sched-lbl">Season schedule</div>'
+      +'<div class="sched-meta">'+(list.length?'No upcoming games on the schedule':'Add your games once, then load them here on game day')+'</div></div>'
+      +'<button type="button" class="sched-btn" style="flex:none" onclick="openSchedule()">'+uiIcon('calendar',14)+' Schedule</button></div>';
+  }else{
+    el.innerHTML='<div class="sched-lbl">Next game</div>'
+      +'<div class="sched-game">vs '+esc(g.opponent)+'</div>'
+      +'<div class="sched-meta">'+esc(schedWhen(g))+(g.location?' · '+esc(g.location):'')+'</div>'
+      +rsvpChips(g.id)
+      +'<div class="sched-btns"><button type="button" class="sched-btn pri" onclick="schedUse(\''+escA(g.id)+'\')">Use for this game</button>'
+      +'<button type="button" class="sched-btn" onclick="openSchedule()">'+uiIcon('calendar',14)+' Schedule</button></div>';
+  }
+  if(!skipFetch)refreshRsvps(false);
+}
+function openSchedule(){
+  var list=loadSchedule(),today=schedToday();
+  list=list.filter(function(g){return g.date>=today;}).concat(list.filter(function(g){return g.date<today;}).reverse());
+  var items=list.map(function(g){
+    var id=escA(g.id),rem=SCHED_REM[g.id],up=g.date>=today;
+    return '<div class="sched-item'+(up?'':' past')+'">'
+      +'<div class="sched-game">vs '+esc(g.opponent)+'</div>'
+      +'<div class="sched-meta">'+esc(schedWhen(g))+(g.location?' · '+esc(g.location):'')+(rem?' · reminder sent '+rem.send_count+'×':'')+'</div>'
+      +rsvpChips(g.id)
+      +'<div class="sched-acts">'
+        +(up?'<button type="button" class="sched-btn" onclick="_sheetClose(true);schedRemind(\''+id+'\')">'+uiIcon('mail',13)+' Email reminder'+(isPro()?'':' <span class="pro-badge">PRO</span>')+'</button>':'')
+        +'<button type="button" class="sched-btn" onclick="_sheetClose(true);setTimeout(function(){schedWho(\''+id+'\')},250)">'+uiIcon('users',13)+' Who’s in</button>'
+        +'<button type="button" class="sched-btn" onclick="_sheetClose(true);setTimeout(function(){schedForm(\''+id+'\')},250)">Edit</button>'
+        +'<button type="button" class="sched-btn" onclick="_sheetClose(true);schedDelete(\''+id+'\')">Remove</button>'
+      +'</div></div>';
+  }).join('');
+  _sheetResolve=function(){};
+  _sheetOpen({title:getActiveTeamName()+' schedule',icon:'calendar',
+    customHtml:'<div class="sched-list">'+(items||'<div class="sched-meta" style="padding:6px 2px">No games yet. Add the first one below.</div>')+'</div>',
+    btnsHtml:'<button type="button" class="sheet-btn" onclick="_sheetClose(true)">Close</button>'
+      +'<button type="button" class="sheet-btn gold" onclick="_sheetClose(true);setTimeout(function(){schedForm(null)},250)">Add game</button>'});
+  refreshRsvps(false);
+}
+function schedForm(id){
+  var g=id?schedFind(id):null;
+  _sheetResolve=function(){};
+  _sheetOpen({title:g?'Edit game':'Add a game',icon:'calendar',
+    customHtml:'<div class="sched-form">'
+      +'<label for="sf-opp">Opponent</label><input class="sheet-input" id="sf-opp" type="text" maxlength="60" autocomplete="off" value="'+esc(g?g.opponent:'')+'" placeholder="e.g. Eagles">'
+      +'<label for="sf-date">Date</label><input class="sheet-input" id="sf-date" type="date" value="'+esc(g?g.date:'')+'">'
+      +'<label for="sf-time">Kickoff time (optional)</label><input class="sheet-input" id="sf-time" type="time" value="'+esc(g?(g.time||''):'')+'">'
+      +'<label for="sf-loc">Location (optional)</label><input class="sheet-input" id="sf-loc" type="text" maxlength="80" autocomplete="off" value="'+esc(g?(g.location||''):'')+'" placeholder="e.g. Field 3, Ayala Park">'
+      +'</div><div style="height:12px"></div>',
+    btnsHtml:'<button type="button" class="sheet-btn" onclick="_sheetClose(true);setTimeout(openSchedule,250)">Cancel</button>'
+      +'<button type="button" class="sheet-btn gold" onclick="schedSaveForm('+(g?"'"+escA(g.id)+"'":'null')+')">Save</button>'});
+}
+function schedSaveForm(id){
+  var opp=(document.getElementById('sf-opp').value||'').trim().slice(0,60);
+  var date=document.getElementById('sf-date').value||'';
+  var time=document.getElementById('sf-time').value||'';
+  var loc=(document.getElementById('sf-loc').value||'').trim().slice(0,80);
+  if(!opp){showToast('⚠️ Enter the opponent');return;}
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){showToast('⚠️ Pick the game date');return;}
+  var list=loadSchedule();
+  if(id){list=list.map(function(g){return g.id===id?{id:g.id,opponent:opp,date:date,time:time,location:loc}:g;});}
+  else{list.push({id:'g'+Date.now().toString(36),opponent:opp,date:date,time:time,location:loc});}
+  saveSchedule(list);
+  _sheetClose(true);
+  showToast('✅ Game '+(id?'updated':'added'));
+  setTimeout(openSchedule,300);
+}
+function schedDelete(id){
+  var g=schedFind(id);if(!g)return;
+  setTimeout(function(){
+    appConfirm({title:'Remove this game?',body:'vs '+g.opponent+' · '+schedWhen(g)+'\nRSVP answers for it will no longer be shown.',ok:'Remove',danger:true}).then(function(yes){
+      if(yes){saveSchedule(loadSchedule().filter(function(x){return x.id!==id;}));showToast('✅ Game removed');}
+      setTimeout(openSchedule,300);
+    });
+  },250);
+}
+function schedWho(id){
+  var g=schedFind(id);if(!g)return;
+  var m=SCHED_RSVP[id]||{};
+  var rows=ALL_PLAYERS.map(function(name){
+    var st=m[rsvpNameKey(name)];
+    return '<div class="sched-who"><span>'+esc(dispName(name))+'</span><span class="sched-chip'+(st?' '+st:'')+'">'+(st==='in'?'In':st==='out'?'Out':'No answer')+'</span></div>';
+  }).join('');
+  _sheetResolve=function(){};
+  _sheetOpen({title:'vs '+g.opponent+' · '+schedWhen(g),icon:'users',
+    customHtml:'<div class="sched-list">'+rows+'</div><p style="font-size:12px;color:var(--dim);margin-bottom:10px">Answers come from the In / Out buttons in the reminder email. Families without a consent form on file are not emailed.</p>',
+    btnsHtml:'<button type="button" class="sheet-btn wide" onclick="_sheetClose(true);setTimeout(openSchedule,250)">Back</button>'});
+}
+function schedRemind(id){
+  proGate('reminders',function(){
+    var g=schedFind(id);if(!g)return;
+    var token=(typeof getAuthToken==='function')?getAuthToken():null;
+    if(!token){showToast('⚠️ Sign in to email reminders');return;}
+    if(!navigator.onLine){showToast('📴 You’re offline — connect to email a reminder');return;}
+    setTimeout(function(){
+      appConfirm({title:'Email a game reminder?',body:'vs '+g.opponent+' · '+schedWhen(g)+'\nEvery family with a consent form on file gets one email with In / Out buttons. Families who unsubscribed are skipped.',ok:'Send reminder',icon:'mail'}).then(function(yes){
+        if(!yes)return;
+        showToast('📧 Sending reminder…');
+        fetch(schedApi(),{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},
+          body:JSON.stringify({team_id:schedTeamId(),team_name:getActiveTeamName(),season_name:inferSeasonName(),
+            game:{id:g.id,date:g.date,time:schedTime(g.time||''),opponent:g.opponent,location:g.location||''}})})
+        .then(function(r){return r.json().then(function(d){return {ok:r.ok,d:d};});})
+        .then(function(x){
+          if(!x.ok||!x.d.success){showToast('⚠️ '+((x.d&&x.d.error)||'Reminder could not be sent'));return;}
+          var n=x.d.emails_sent||0;
+          showToast(n?'📧 Reminder emailed to '+n+' famil'+(n===1?'y':'ies'):'📋 No reminder sent — no consent forms on file for this team and season');
+          refreshRsvps(true);
+        })
+        .catch(function(){showToast('⚠️ Reminder could not be sent — check your connection');});
+      });
+    },250);
+  });
+}
+function schedUse(id){
+  var g=schedFind(id);if(!g)return;
+  var o=document.getElementById('su-opp'),d=document.getElementById('su-date');
+  if(o){o.value=g.opponent;try{onOppInput();}catch(e){}}
+  if(d)d.value=g.date;
+  var m=SCHED_RSVP[id]||{},n=0;
+  ALL_PLAYERS.forEach(function(name){
+    if(m[rsvpNameKey(name)]==='out'&&name!==G.qb&&!isAbsent(name)){G.absent.push(name);n++;}
+  });
+  buildAbsentList();
+  showToast('✅ vs '+g.opponent+' loaded'+(n?' · '+n+' marked absent from RSVPs':''));
+}
+
+/* ════════════════════════════════════════════════════════════
+   FAIR-PLAY ROTATION PLAN + PLAYING-TIME REPORT
+   The plan gives every present player the same number of turns on the field
+   across the game (a "turn" is one stint on offense or defense — the same unit
+   the Rotations tab already counts). It is a starting point the coach applies
+   one unit at a time; nothing changes until a button is tapped.
+════════════════════════════════════════════════════════════ */
+function buildRotationPlan(){
+  var present=ALL_PLAYERS.filter(function(n){return !isAbsent(n);});
+  var MAX=Math.min(typeof MAX_ON_FIELD!=='undefined'?MAX_ON_FIELD:6,present.length);
+  var counts={},plan={},turn=0;
+  present.forEach(function(n){counts[n]=0;});
+  function pick(must){
+    var N=present.length;
+    var pool=present.slice().sort(function(a,b){
+      if(counts[a]!==counts[b])return counts[a]-counts[b];
+      return ((present.indexOf(a)-turn+N*100)%N)-((present.indexOf(b)-turn+N*100)%N);
+    });
+    var out=[];
+    if(must&&present.indexOf(must)>=0)out.push(must);
+    for(var i=0;i<pool.length&&out.length<MAX;i++){if(out.indexOf(pool[i])<0)out.push(pool[i]);}
+    out.forEach(function(n){counts[n]++;});
+    turn+=out.length;
+    return out;
+  }
+  for(var q=1;q<=G.quarters;q++){plan[q]={off:pick(G.qb),def:pick(null)};}
+  G.plan=plan;
+  return counts;
+}
+function planBuild(){
+  var c=buildRotationPlan(),vals=Object.keys(c).map(function(k){return c[k];});
+  var lo=Math.min.apply(null,vals),hi=Math.max.apply(null,vals);
+  renderRots();
+  showToast('✅ Plan built — every player gets '+(lo===hi?lo:lo+'–'+hi)+' turns');
+}
+function planStale(){
+  if(!G.plan)return false;
+  for(var q in G.plan){var u=(G.plan[q].off||[]).concat(G.plan[q].def||[]);for(var i=0;i<u.length;i++){if(isAbsent(u[i])||ALL_PLAYERS.indexOf(u[i])<0)return true;}}
+  return false;
+}
+function planNames(list){
+  if(!list.length)return '—';
+  // First names only when they are unique on this roster; otherwise the full display name
+  var seen={},dup=false;
+  ALL_PLAYERS.forEach(function(n){var f=firstName(n).toLowerCase();if(seen[f])dup=true;seen[f]=1;});
+  return list.map(function(n){return esc(dup?dispName(n):firstName(n));}).join(', ');
+}
+function rotPlanHtml(){
+  var gate=!isPro();
+  if(gate||!G.plan||!G.plan[G.cq]){
+    return '<div class="plan-box"><div class="plan-head"><span class="plan-title">'+uiIcon('users',14)+' Fair-play plan'+(gate?' <span class="pro-badge">PRO</span>':'')+'</span>'
+      +'<button type="button" class="sched-btn" style="flex:none" onclick="proGate(\'planner\',planBuild)">Build plan</button></div>'
+      +'<div class="sched-meta">A quarter-by-quarter lineup that gives every player the same number of turns.</div></div>';
+  }
+  var p=G.plan[G.cq];
+  var present=ALL_PLAYERS.filter(function(n){return !isAbsent(n);});
+  var sit=present.filter(function(n){return p.off.indexOf(n)<0&&p.def.indexOf(n)<0;});
+  return '<div class="plan-box"><div class="plan-head"><span class="plan-title">'+uiIcon('users',14)+' Fair-play plan · Q'+G.cq+'</span>'
+      +'<button type="button" class="sched-btn" style="flex:none;min-height:36px" onclick="planShowAll()">All quarters</button></div>'
+    +(planStale()?'<div class="sched-meta" style="color:var(--orange)">The roster changed since this plan was built. Rebuild it to keep turns even.</div>':'')
+    +'<div class="plan-row"><span class="plan-side o">Offense</span><span class="plan-names">'+planNames(p.off)+'</span></div>'
+    +'<div class="plan-row"><span class="plan-side d">Defense</span><span class="plan-names">'+planNames(p.def)+'</span></div>'
+    +(sit.length?'<div class="plan-row"><span class="plan-side s">Sitting</span><span class="plan-names">'+planNames(sit)+'</span></div>':'')
+    +'<div class="sched-btns"><button type="button" class="sched-btn pri" onclick="applyPlanUnit(\'off\')">Offense on</button>'
+      +'<button type="button" class="sched-btn pri" onclick="applyPlanUnit(\'def\')">Defense on</button></div>'
+    +'<div class="sched-btns"><button type="button" class="sched-btn" onclick="openFairPlay()">Fair-play report</button>'
+      +'<button type="button" class="sched-btn" onclick="planBuild()">Rebuild</button></div></div>';
+}
+function planShowAll(){
+  if(!G.plan)return;
+  var html='';
+  for(var q=1;q<=G.quarters;q++){
+    var p=G.plan[q];if(!p)continue;
+    html+='<div class="sched-item"><div class="sched-lbl">Quarter '+q+(q===G.cq?' · now':'')+'</div>'
+      +'<div class="plan-row" style="border-top:0"><span class="plan-side o">Offense</span><span class="plan-names">'+planNames(p.off)+'</span></div>'
+      +'<div class="plan-row"><span class="plan-side d">Defense</span><span class="plan-names">'+planNames(p.def)+'</span></div></div>';
+  }
+  _sheetResolve=function(){};
+  _sheetOpen({title:'Fair-play plan',icon:'users',customHtml:'<div class="sched-list">'+html+'</div>',
+    btnsHtml:'<button type="button" class="sheet-btn wide" onclick="_sheetClose(true)">Close</button>'});
+}
+function applyPlanUnit(side){
+  var p=G.plan&&G.plan[G.cq];if(!p)return;
+  var unit=p[side]||[],moved=0;
+  ALL_PLAYERS.forEach(function(name){
+    if(isAbsent(name))return;
+    var r=G.rots[name][G.cq],want=unit.indexOf(name)>=0;
+    if(want&&r.onField!==side){
+      if(r.onField){if(r.onField==='off')r.offSnaps++;else r.defSnaps++;r.history.push(r.onField);}
+      r.onField=side;moved++;
+    }else if(!want&&r.onField===side){
+      if(side==='off')r.offSnaps++;else r.defSnaps++;
+      r.history.push(side);r.onField=null;moved++;
+    }
+  });
+  G.last=null;
+  showToast((side==='off'?'⚡ Offense':'🛡 Defense')+' set for Q'+G.cq+(moved?'':' — already on'));
+  renderRots();
+  if(G.tab==='summary')renderSummary();
+  try{broadcastGameStateToCoach();}catch(e){}
+  try{saveGameState();}catch(e){}
+}
+function fairPlayRows(){
+  // A turn still in progress counts as a full turn here (the Summary bars show it as half)
+  var rows=ALL_PLAYERS.filter(function(n){return !isAbsent(n);}).map(function(name){
+    var off=0,def=0;
+    for(var q=1;q<=G.quarters;q++){var r=G.rots[name][q];if(!r)continue;off+=r.offSnaps+(r.onField==='off'?1:0);def+=r.defSnaps+(r.onField==='def'?1:0);}
+    return {name:name,off:off,def:def,tot:off+def};
+  });
+  var sum=0;rows.forEach(function(r){sum+=r.tot;});
+  var avg=rows.length?sum/rows.length:0,max=0;
+  rows.forEach(function(r){if(r.tot>max)max=r.tot;r.low=r.tot<avg*0.75&&avg-r.tot>=1;});
+  rows.sort(function(a,b){return a.tot-b.tot;});
+  return {rows:rows,avg:avg,max:max};
+}
+function fairPlayText(){
+  var f=fairPlayRows();
+  var lines=[(G.team||'Team')+' vs '+(G.opp||'Opponent')+(G.date?' · '+G.date:'')+' — playing time','Team average: '+(Math.round(f.avg*10)/10)+' turns',''];
+  f.rows.slice().reverse().forEach(function(r){lines.push(dispName(r.name)+': '+r.tot+' turns ('+r.off+' offense, '+r.def+' defense)');});
+  return lines.join('\n');
+}
+function openFairPlay(){
+  var f=fairPlayRows();
+  var low=f.rows.filter(function(r){return r.low;});
+  var body=f.max===0
+    ?'<div class="sched-meta" style="padding:6px 2px 12px">No turns recorded yet. Put players on the field from the Rotations tab and this report fills in.</div>'
+    :'<table class="fp-table"><thead><tr><th>Player</th><th>Off</th><th>Def</th><th>Turns</th><th></th></tr></thead><tbody>'
+      +f.rows.map(function(r){return '<tr'+(r.low?' class="fp-low"':'')+'><td>'+esc(dispName(r.name))+'</td><td>'+r.off+'</td><td>'+r.def+'</td><td><b>'+r.tot+'</b></td><td><div class="fp-bar"><i style="width:'+Math.round(r.tot/f.max*100)+'%"></i></div></td></tr>';}).join('')
+      +'</tbody></table>'
+      +'<p style="font-size:13px;color:var(--dim);margin:10px 0 12px">Team average '+(Math.round(f.avg*10)/10)+' turns. '
+      +(low.length?low.length+' player'+(low.length===1?' is':'s are')+' well below it (shown in orange, listed first).':'No one is well below the average.')+'</p>';
+  _sheetResolve=function(){};
+  _sheetOpen({title:'Fair-play report',icon:'users',customHtml:'<div style="max-height:52vh;overflow-y:auto">'+body+'</div>',
+    btnsHtml:'<button type="button" class="sheet-btn" onclick="_sheetClose(true)">Close</button>'
+      +(f.max?'<button type="button" class="sheet-btn gold" onclick="fairPlayCopy()">Copy as text</button>':'')});
+}
+function fairPlayCopy(){
+  var t=fairPlayText();
+  function done(){showToast('✅ Playing-time report copied');}
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done,function(){showToast('⚠️ Could not copy');});}
+    else{var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);done();}
+  }catch(e){showToast('⚠️ Could not copy');}
 }
 
 /* ════════════════════════════════════════════════════════════
@@ -8458,6 +8892,7 @@ function syncNow(){
     SYNC_ENGINE.queueChange(tid,'colors',{primary:TC.primary,secondary:TC.secondary});n++;
     var notes=JSON.parse(ffStore.getItem(currentNotesKey())||'{}');if(Object.keys(notes).length){SYNC_ENGINE.queueChange(tid,'notes',notes);n++;}
     var scout=loadScoutMap();if(Object.keys(scout).length){SYNC_ENGINE.queueChange('_global','scouting',scout);n++;}
+    var sched=loadSchedule();if(sched.length){SYNC_ENGINE.queueChange(tid,'schedule',sched);n++;}
     if(isPro()){
       var season=loadSeason();if(season&&season.length){SYNC_ENGINE.queueChange(tid,'season',season);n++;}
       var photos=loadPhotos();if(Object.keys(photos).length){SYNC_ENGINE.queueChange(tid,'photos',photos);n++;}
@@ -9221,7 +9656,7 @@ function resetSyncBar(){
 function generateParentLink(){
   if(!syncSession)return null;
   var base=window.location.href.replace(/[^/]*$|app\.html[^/]*/,'');
-  return base+'parent.html?code='+encodeURIComponent(syncSession);
+  return base+'parent.html?code='+encodeURIComponent(syncSession)+lookParam();
 }
 function updateParentLinkUI(){
   var section=document.getElementById('parent-link-section');
@@ -9413,7 +9848,7 @@ function broadcastGameStateToCoach(){
 function generateCocoachLink(){
   if(!syncSession)return null;
   var base=window.location.href.replace(/[^/]*$|app\.html[^/]*/,'');
-  return base+'statcoach.html?code='+encodeURIComponent(syncSession)+'&key='+encodeURIComponent(ensureCocoachKey());
+  return base+'statcoach.html?code='+encodeURIComponent(syncSession)+'&key='+encodeURIComponent(ensureCocoachKey())+lookParam();
 }
 
 function copyCocoachLink(){
@@ -9479,7 +9914,7 @@ async function openConsentForm(){
     }
   }catch(e){console.warn('consent-token:',e);}
   if(!uid){showToast('⚠️ Sign in to generate a consent link tied to your account');}
-  var url='./consent.html?team='+team+'&season='+season+(uid&&sig?'&uid='+encodeURIComponent(uid)+'&sig='+encodeURIComponent(sig):'');
+  var url='./consent.html?team='+team+'&season='+season+(uid&&sig?'&uid='+encodeURIComponent(uid)+'&sig='+encodeURIComponent(sig):'')+lookParam();
   window.open(url,'_blank');
 }
 </script>
@@ -12587,6 +13022,7 @@ function openAccountMenu(){
       +'<button type="button" class="sheet-btn" onclick="_sheetClose(true);syncNow()">'+uiIcon('refresh',14)+' Sync now</button>'
       +'<button type="button" class="sheet-btn" onclick="_sheetClose(true);updateMarketingOptIn(false);showToast(\'✅ Unsubscribed from marketing emails\')">'+uiIcon('mail',14)+' Unsubscribe</button>'
       +'<button type="button" class="sheet-btn" onclick="_sheetClose(true);setTimeout(openLookPicker,250)">'+uiIcon('star',14)+' Change look</button>'
+      +'<button type="button" class="sheet-btn" onclick="_sheetClose(true);setTimeout(openRecapModePicker,250)">'+uiIcon('mail',14)+' Recap emails: '+recapModeLabel()+'</button>'
       +'<button type="button" class="sheet-btn danger" onclick="_sheetClose(true);authSignOut()">'+uiIcon('logout',14)+' Sign out</button>'
       +'</div>',
     btnsHtml:'<button type="button" class="sheet-btn wide" onclick="_sheetClose(true)">Close</button>'});
@@ -13056,6 +13492,7 @@ function mergeCloudRecord(teamId,dataType,local,server,serverModifiedAt,localTs)
       case 'teams':   return mergeByKey(local,server,teamKeyOf,loadTombstones(teamId,'teams'),serverModifiedAt);
       case 'plays':   return mergeByKey(local,server,playKeyOf,null,null);
       case 'notes':   return Object.assign({},(server&&typeof server==='object')?server:{},(local&&typeof local==='object')?local:{});
+      case 'schedule':return Array.isArray(local)?local:(Array.isArray(server)?server:[]); // a pending local edit (incl. a removal) wins
       case 'scouting':return mergeScoutMaps(server,local);
       case 'photos':{
         var out=Object.assign({},(server&&typeof server==='object')?server:{});
@@ -13120,6 +13557,9 @@ function applyCloudData(teamId,dataType,data){
         break;
       case 'teams':
         ffStore.setItem(LS_TEAMS,JSON.stringify(data));
+        break;
+      case 'schedule':
+        if(Array.isArray(data)){ffStore.setItem('ff_schedule_'+teamId,JSON.stringify(data));try{renderScheduleBox();}catch(e){}}
         break;
       case 'scouting':
         if(data&&typeof data==='object'&&!Array.isArray(data))ffStore.setItem(LS_SCOUT,JSON.stringify(data));
@@ -13320,6 +13760,11 @@ function sendPostGameRecap(gameData,playerStats,scoreCardBase64,opts){
   // Guards: Pro + signed in + recaps enabled (an explicit re-send ignores the on/off toggle)
   if(!isPro()||!CURRENT_USER||!AUTH_SESSION){done();return;}
   if(!opts.resend&&!isRecapEnabled()){done();return;}
+  if(!opts.resend&&!opts.confirmed&&getRecapMode()==='ask'){
+    appConfirm({title:'Email game recaps to parents?',body:'Each family with a consent form on file gets a short recap of their own player. Families who unsubscribed are skipped.',ok:'Send recaps',cancel:'Not this game',icon:'mail'})
+      .then(function(yes){if(yes){opts.confirmed=true;sendPostGameRecap(gameData,playerStats,scoreCardBase64,opts);}else{done();}});
+    return;
+  }
 
   var teamId=ACTIVE_TEAM_ID||'default';
   var teamName=getActiveTeamName();

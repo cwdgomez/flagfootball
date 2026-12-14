@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0A0E14">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Team email preferences — CGMax FFTP</title>
+<meta name="description" content="Turn team emails from your coach on or off.">
+<link rel="icon" href="icon-192.png">
+<style>
+@font-face{font-family:'FFTP Display';src:url('fonts/fftp-display.woff2') format('woff2');font-weight:100 900;font-display:swap;}
+@font-face{font-family:'FFTP Body';src:url('fonts/fftp-body.woff2') format('woff2');font-weight:100 900;font-display:swap;}
+:root{--bg:#0A0E14;--card:#121821;--line:#232C3A;--txt:#F3F5F8;--dim:#9AA6B8;--gold:#FFD23F;--green:#34D399;--rose:#FB7185;}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{min-height:100%;background:var(--bg);color:var(--txt);}
+body{font-family:'FFTP Body',system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased;line-height:1.5;
+  padding:calc(28px + env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom));display:flex;justify-content:center;}
+main{width:100%;max-width:440px;}
+.brand{font-family:'FFTP Display','Arial Narrow',sans-serif;font-size:15px;letter-spacing:2px;text-transform:uppercase;color:var(--dim);margin-bottom:14px;}
+.brand b{color:var(--gold);font-weight:inherit;}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px 20px;}
+h1{font-family:'FFTP Display','Arial Narrow',sans-serif;font-size:30px;line-height:1.05;letter-spacing:.5px;text-transform:uppercase;margin-bottom:10px;text-wrap:balance;}
+p{font-size:16px;color:var(--dim);margin-bottom:12px;}
+p b{color:var(--txt);}
+.meta{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 0;margin:14px 0;font-size:16px;color:var(--txt);}
+.meta span{display:block;color:var(--dim);font-size:14px;}
+.btns{display:flex;gap:10px;margin-top:16px;}
+button{flex:1;min-height:52px;border-radius:12px;border:1px solid var(--line);background:#1A2230;color:var(--txt);font:inherit;font-size:17px;font-weight:700;cursor:pointer;}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px;}
+button.in{background:var(--green);border-color:var(--green);color:#052E1F;}
+button.out{background:var(--rose);border-color:var(--rose);color:#3B0712;}
+button.gold{background:var(--gold);border-color:var(--gold);color:#221A00;}
+button[disabled]{opacity:.55;cursor:default;}
+.status{font-size:16px;font-weight:700;margin-top:14px;min-height:24px;}
+.status.ok{color:var(--green);} .status.err{color:var(--rose);}
+.foot{font-size:13px;color:var(--dim);margin-top:18px;text-align:center;}
+.foot a{color:var(--dim);}
+[hidden]{display:none !important;}
+</style>
+</head>
+<body>
+<main>
+<div class="brand"><b>CGMax</b> FFTP</div>
+<div class="card" aria-live="polite">
+<h1 id="h">Team emails</h1>
+<p id="msg">Checking your link…</p>
+<div class="btns" id="btns" hidden>
+  <button type="button" class="gold" id="go"></button>
+</div>
+<div class="status" id="st"></div>
+<p id="note" hidden style="margin-top:12px;font-size:14px">This only covers game recaps, game reminders and season report cards for this player. The consent form you signed and the confirmation you received are not affected.</p>
+</div>
+<p class="foot">Sent on behalf of your child's coach by CGMax FFTP · <a href="privacy.html">Privacy</a></p>
+</main>
+<script>
+(function(){
+  var API='https://api.cgmaxfftp.com/api/parent-email-prefs';
+  var q=new URLSearchParams(location.search),id=q.get('id')||'',sig=q.get('sig')||'';
+  var msg=document.getElementById('msg'),btns=document.getElementById('btns'),go=document.getElementById('go'),st=document.getElementById('st'),note=document.getElementById('note');
+  var out=false,who='';
+  function say(t,cls){st.textContent=t;st.className='status'+(cls?' '+cls:'');}
+  function bad(t){msg.textContent=t||'This link is not valid. Please use the link at the bottom of your most recent team email.';btns.hidden=true;}
+  function paint(){
+    msg.innerHTML='';
+    var b=document.createElement('b');b.textContent=who||'your player';
+    if(out){msg.append('Team emails about ',b,' are turned off for this address.');go.textContent='Turn emails back on';go.className='';}
+    else{msg.append('Stop game recaps, game reminders and season report cards about ',b,' from coming to this address?');go.textContent='Unsubscribe';go.className='gold';}
+    btns.hidden=false;note.hidden=false;
+  }
+  if(!id||!sig){bad();return;}
+  fetch(API+'?id='+encodeURIComponent(id)+'&sig='+encodeURIComponent(sig))
+    .then(function(r){return r.json().then(function(d){return {ok:r.ok,d:d};});})
+    .then(function(x){
+      if(!x.ok){bad(x.d&&x.d.error);return;}
+      if(!x.d.found){bad('We could not find this player. The consent form may have been removed, which also stops these emails.');return;}
+      out=!!x.d.opted_out;who=(x.d.player||'')+(x.d.team_name?' ('+x.d.team_name+')':'');paint();
+    }).catch(function(){bad('Could not reach the server. Check your connection and reload this page.');});
+  go.addEventListener('click',function(){
+    go.disabled=true;say('Saving…');
+    fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:id,sig:sig,action:out?'resubscribe':'unsubscribe'})})
+      .then(function(r){return r.json().then(function(d){return {ok:r.ok,d:d};});})
+      .then(function(x){
+        go.disabled=false;
+        if(!x.ok||!x.d.success){say((x.d&&x.d.error)||'Could not save your choice. Please try again.','err');return;}
+        out=!!x.d.opted_out;paint();
+        say(out?'Done. You will not get these emails.':'Done. Team emails are back on.','ok');
+      }).catch(function(){go.disabled=false;say('Could not reach the server. Please try again.','err');});
+  });
+})();
+</script>
+</body>
+</html>

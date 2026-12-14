@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0A0E14">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Game RSVP — CGMax FFTP</title>
+<meta name="description" content="Tell your coach whether your player will be at the game.">
+<link rel="icon" href="icon-192.png">
+<style>
+@font-face{font-family:'FFTP Display';src:url('fonts/fftp-display.woff2') format('woff2');font-weight:100 900;font-display:swap;}
+@font-face{font-family:'FFTP Body';src:url('fonts/fftp-body.woff2') format('woff2');font-weight:100 900;font-display:swap;}
+:root{--bg:#0A0E14;--card:#121821;--line:#232C3A;--txt:#F3F5F8;--dim:#9AA6B8;--gold:#FFD23F;--green:#34D399;--rose:#FB7185;}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{min-height:100%;background:var(--bg);color:var(--txt);}
+body{font-family:'FFTP Body',system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased;line-height:1.5;
+  padding:calc(28px + env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom));display:flex;justify-content:center;}
+main{width:100%;max-width:440px;}
+.brand{font-family:'FFTP Display','Arial Narrow',sans-serif;font-size:15px;letter-spacing:2px;text-transform:uppercase;color:var(--dim);margin-bottom:14px;}
+.brand b{color:var(--gold);font-weight:inherit;}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px 20px;}
+h1{font-family:'FFTP Display','Arial Narrow',sans-serif;font-size:30px;line-height:1.05;letter-spacing:.5px;text-transform:uppercase;margin-bottom:10px;text-wrap:balance;}
+p{font-size:16px;color:var(--dim);margin-bottom:12px;}
+p b{color:var(--txt);}
+.meta{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 0;margin:14px 0;font-size:16px;color:var(--txt);}
+.meta span{display:block;color:var(--dim);font-size:14px;}
+.btns{display:flex;gap:10px;margin-top:16px;}
+button{flex:1;min-height:52px;border-radius:12px;border:1px solid var(--line);background:#1A2230;color:var(--txt);font:inherit;font-size:17px;font-weight:700;cursor:pointer;}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px;}
+button.in{background:var(--green);border-color:var(--green);color:#052E1F;}
+button.out{background:var(--rose);border-color:var(--rose);color:#3B0712;}
+button.gold{background:var(--gold);border-color:var(--gold);color:#221A00;}
+button[disabled]{opacity:.55;cursor:default;}
+.status{font-size:16px;font-weight:700;margin-top:14px;min-height:24px;}
+.status.ok{color:var(--green);} .status.err{color:var(--rose);}
+.foot{font-size:13px;color:var(--dim);margin-top:18px;text-align:center;}
+.foot a{color:var(--dim);}
+[hidden]{display:none !important;}
+</style>
+</head>
+<body>
+<main>
+<div class="brand"><b>CGMax</b> FFTP</div>
+<div class="card" aria-live="polite">
+<h1 id="h">Game day</h1>
+<p id="msg">Checking your link…</p>
+<div class="meta" id="meta" hidden></div>
+<div class="btns" id="btns" hidden>
+  <button type="button" id="b-in">We're in</button>
+  <button type="button" id="b-out">Can't make it</button>
+</div>
+<div class="status" id="st"></div>
+<p id="note" hidden style="margin-top:12px;font-size:14px">Your coach sees the answer in the app. You can change it here any time before the game.</p>
+</div>
+<p class="foot">Sent on behalf of your child's coach by CGMax FFTP · <a href="privacy.html">Privacy</a></p>
+</main>
+<script>
+(function(){
+  var API='https://api.cgmaxfftp.com/api/game-rsvp';
+  var q=new URLSearchParams(location.search),P={c:q.get('c')||'',t:q.get('t')||'',g:q.get('g')||'',p:q.get('p')||'',sig:q.get('sig')||''};
+  var want=q.get('a');if(want!=='in'&&want!=='out')want=null;
+  var h=document.getElementById('h'),msg=document.getElementById('msg'),meta=document.getElementById('meta'),btns=document.getElementById('btns'),
+      bIn=document.getElementById('b-in'),bOut=document.getElementById('b-out'),st=document.getElementById('st'),note=document.getElementById('note');
+  var who='your player',cur=null;
+  function say(t,cls){st.textContent=t;st.className='status'+(cls?' '+cls:'');}
+  function bad(t){msg.textContent=t||'This link is not valid. Please use the buttons in your most recent reminder email.';btns.hidden=true;meta.hidden=true;}
+  function fmtDate(d){var x=new Date(d+'T12:00:00');return isNaN(x)?d:x.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});}
+  function paint(){
+    bIn.className=(cur==='in'||(!cur&&want==='in'))?'in':'';
+    bOut.className=(cur==='out'||(!cur&&want==='out'))?'out':'';
+    msg.innerHTML='';
+    var b=document.createElement('b');b.textContent=who;
+    if(cur){msg.append(b,cur==='in'?' is marked in for this game.':' is marked out for this game.');}
+    else if(want){msg.append('Tap to confirm that ',b,want==='in'?' will be there.':' can’t make it.');}
+    else{msg.append('Will ',b,' be at this game?');}
+  }
+  function send(status){
+    bIn.disabled=bOut.disabled=true;say('Saving…');
+    fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({c:P.c,t:P.t,g:P.g,p:P.p,sig:P.sig,status:status})})
+      .then(function(r){return r.json().then(function(d){return {ok:r.ok,d:d};});})
+      .then(function(x){
+        bIn.disabled=bOut.disabled=false;
+        if(!x.ok||!x.d.success){say((x.d&&x.d.error)||'Could not save your answer. Please try again.','err');return;}
+        cur=x.d.status;paint();say('Thanks — your coach has your answer.','ok');
+      }).catch(function(){bIn.disabled=bOut.disabled=false;say('Could not reach the server. Please try again.','err');});
+  }
+  bIn.addEventListener('click',function(){send('in');});
+  bOut.addEventListener('click',function(){send('out');});
+  if(!P.c||!P.t||!P.g||!P.p||!P.sig){bad();return;}
+  fetch(API+'?'+Object.keys(P).map(function(k){return k+'='+encodeURIComponent(P[k]);}).join('&'))
+    .then(function(r){return r.json().then(function(d){return {ok:r.ok,d:d};});})
+    .then(function(x){
+      if(!x.ok){bad(x.d&&x.d.error);return;}
+      if(!x.d.found){bad('We could not find this game. The coach may have removed it from the schedule.');return;}
+      var g=x.d.game||{};who=x.d.player||who;cur=x.d.status||null;
+      h.textContent=(g.team_name||'Game')+' vs '+(g.opponent||'opponent');
+      meta.textContent=fmtDate(g.date||'')+(g.time?' · '+g.time:'');
+      if(g.location){var s=document.createElement('span');s.textContent=g.location;meta.appendChild(s);}
+      meta.hidden=false;btns.hidden=false;note.hidden=false;paint();
+    }).catch(function(){bad('Could not reach the server. Check your connection and reload this page.');});
+})();
+</script>
+</body>
+</html>
