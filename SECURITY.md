@@ -40,7 +40,7 @@ This policy covers:
 - The CGMax FFTP web application (app.html and all associated pages)
 - The Vercel serverless backend API endpoints
 - Authentication and authorization flows
-- Data storage and transmission (Supabase, Stripe webhooks, cloud sync, parent consent forms, AI recap and report-card emails)
+- Data storage and transmission (Supabase, Stripe webhooks, cloud sync, parent consent forms, AI recap and report-card emails, game reminder emails, and the signed unsubscribe and RSVP links)
 
 Out of scope:
 

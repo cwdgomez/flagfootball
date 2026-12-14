@@ -88,6 +88,27 @@ const CHECKS = [
     desc   : 'save-consent — empty body',
     // Expects 400 (missing required fields) — proves consent handler is up
   },
+  {
+    method : 'POST',
+    path   : '/api/game-reminder',
+    body   : '{}',
+    desc   : 'game-reminder — no Authorization header',
+    // Expects 401 — proves the reminder handler is up and the auth guard fires
+  },
+  {
+    method : 'POST',
+    path   : '/api/game-rsvp',
+    body   : '{}',
+    desc   : 'game-rsvp — no signed link fields',
+    // Expects 403 — proves the RSVP handler is up and rejects unsigned requests
+  },
+  {
+    method : 'POST',
+    path   : '/api/parent-email-prefs',
+    body   : '{}',
+    desc   : 'parent-email-prefs — no signed link fields',
+    // Expects 403 — proves the unsubscribe handler is up and rejects unsigned requests
+  },
 ];
 
 // ─── Single HTTP request ──────────────────────────────────────

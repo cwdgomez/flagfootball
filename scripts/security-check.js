@@ -378,7 +378,7 @@ function checkA04_InsecureDesign() {
   const apiFiles = getJSFiles(API_DIR);
 
   // Rate limiting on public endpoints
-  const PUBLIC_ENDPOINTS = ['validate-license', 'live-game', 'roster-share', 'send-consent'];
+  const PUBLIC_ENDPOINTS = ['validate-license', 'live-game', 'roster-share', 'send-consent', 'game-rsvp', 'parent-email-prefs'];
   apiFiles.forEach(fp => {
     const rel     = path.relative(ROOT, fp);
     const content = readFile(fp);
