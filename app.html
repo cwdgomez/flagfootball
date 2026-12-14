@@ -1126,6 +1126,145 @@ body.bx-look:not(.light-mode):not(.sun-mode) .rot-card,body.bx-look:not(.light-m
 body.bx-look:not(.light-mode):not(.sun-mode) .rot-sec-lbl,body.bx-look:not(.light-mode):not(.sun-mode) .season-sec{letter-spacing:1.2px;}
 body.bx-look:not(.light-mode):not(.sun-mode) .rbtn{border-radius:10px;}
 body.bx-look:not(.light-mode):not(.sun-mode) .sheet-btn{background:var(--dark4);border-color:var(--bx-line);}
+/* ── LOOK PICKER (Account → Change look) ── */
+.look-opts{display:flex;flex-direction:column;gap:8px;margin:4px 0 14px;}
+.look-opt{display:flex;align-items:center;gap:12px;text-align:left;background:var(--dark3);border:1px solid var(--dark5);border-radius:12px;padding:10px 12px;color:var(--txt);cursor:pointer;min-height:56px;font-family:var(--font-body,'Barlow',sans-serif);}
+.look-opt.sel{border-color:var(--green);}
+.look-sw{width:36px;height:36px;border-radius:10px;border:3px solid;display:flex;align-items:flex-end;justify-content:flex-end;flex:none;overflow:hidden;}
+.look-sw span{width:14px;height:14px;border-radius:4px 0 0 0;display:block;}
+.look-name{display:block;font-weight:700;font-size:15px;}
+.look-desc{display:block;font-size:12px;color:var(--dim);}
+body.bx-look .mode-toggle,body.dl-look .mode-toggle{display:none;}
+
+/* ── LOOK: "Daylight" — bright, soft cards, pill tabs, two-column players. Preview only. ── */
+@font-face{font-family:'FFTP Round';src:url('./fonts/fftp-round.woff2') format('woff2');font-weight:200 800;font-style:normal;font-display:swap;}
+@font-face{font-family:'FFTP Round Display';src:url('./fonts/fftp-round-display.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:swap;}
+body.dl-look:not(.light-mode):not(.sun-mode){
+  --dark:#F2F4F7;--dark2:#FFFFFF;--dark3:#F2F4F7;--dark4:#EEF1F5;--dark5:#E3E7ED;
+  --sur:#FFFFFF;--txt:#0F172A;--dim:#566173;--dimmer:#667085;
+  --green:#0B7A4B;--gdim:#E3F3EA;--blue:#1D4ED8;--bdim:#E8EEFD;--purple:#6D3FD1;--pdim2:#EFE9FC;
+  --orange:#B45309;--odim:#FDF1DC;--teal:#0F766E;--tdim:#E0F2F0;--rose:#C8102E;--rdim:#FDECEF;
+  --s:#9A5B00;--gold:#9A5B00;--pglow:transparent;--sglow:transparent;
+  --dl-acc:var(--acc-on-light,var(--p));--dl-line:#E3E7ED;
+  --dl-shadow:0 1px 2px rgba(15,23,42,.05),0 6px 20px rgba(15,23,42,.06);
+  --font-display:'FFTP Round Display','Bebas Neue',sans-serif;
+  --font-ui:'FFTP Round','Barlow Condensed',sans-serif;
+  --font-body:'FFTP Round','Barlow',sans-serif;
+  background:var(--dark);color:var(--txt);
+}
+body.dl-look:not(.light-mode):not(.sun-mode) #grid-bg{display:none;}
+/* sign-in gate + setup */
+body.dl-look:not(.light-mode):not(.sun-mode) .gate-screen{background:var(--dark);}
+body.dl-look:not(.light-mode):not(.sun-mode) .gate-card{background:#fff;border-color:var(--dl-line);box-shadow:var(--dl-shadow);}
+body.dl-look:not(.light-mode):not(.sun-mode) .gate-title{color:var(--txt);letter-spacing:0;}
+body.dl-look:not(.light-mode):not(.sun-mode) .gate-sub{color:var(--dim);letter-spacing:1px;}
+body.dl-look:not(.light-mode):not(.sun-mode) .gate-brand{letter-spacing:2px;}
+body.dl-look:not(.light-mode):not(.sun-mode) #screen-setup{background:none !important;}
+body.dl-look:not(.light-mode):not(.sun-mode) .setup-card{background:#fff;border:0 !important;border-radius:24px;box-shadow:var(--dl-shadow);}
+body.dl-look:not(.light-mode):not(.sun-mode) .setup-title{text-shadow:none;letter-spacing:-.5px;}
+body.dl-look:not(.light-mode):not(.sun-mode) .setup-brand,body.dl-look:not(.light-mode):not(.sun-mode) .setup-tagline{letter-spacing:1px;}
+body.dl-look:not(.light-mode):not(.sun-mode) .fg label,body.dl-look:not(.light-mode):not(.sun-mode) .setup-section-lbl{letter-spacing:.5px;font-size:12px;}
+body.dl-look:not(.light-mode):not(.sun-mode) .fg input,body.dl-look:not(.light-mode):not(.sun-mode) .fg select{background:var(--dark3);border-color:var(--dl-line);border-radius:14px;color:var(--txt);}
+body.dl-look:not(.light-mode):not(.sun-mode) .btn-kickoff{background:var(--dl-acc) !important;color:#fff !important;box-shadow:none !important;border-radius:999px;font-size:18px;letter-spacing:0;min-height:56px;}
+/* control row */
+body.dl-look:not(.light-mode):not(.sun-mode) .app-header{background:var(--dark) !important;border-bottom:0;box-shadow:none;padding:12px 16px 8px;}
+body.dl-look:not(.light-mode):not(.sun-mode) .hdr-left{display:none;}
+body.dl-look:not(.light-mode):not(.sun-mode) .hdr-center{padding:0;}
+body.dl-look:not(.light-mode):not(.sun-mode) .hdr-right{flex:1 1 auto;justify-content:flex-end;}
+body.dl-look:not(.light-mode):not(.sun-mode) .nq-btn{background:#fff !important;border-color:transparent !important;color:var(--txt) !important;border-radius:999px;box-shadow:var(--dl-shadow);}
+body.dl-look:not(.light-mode):not(.sun-mode) .qtimer-wrap{background:#fff;border-color:transparent;border-radius:999px;box-shadow:var(--dl-shadow);}
+body.dl-look:not(.light-mode):not(.sun-mode) .auth-hdr-btn{background:#fff;border-color:transparent;border-radius:999px;color:var(--txt);}
+body.dl-look:not(.light-mode):not(.sun-mode) .pro-hdr-btn{border-radius:999px;}
+body.dl-look:not(.light-mode):not(.sun-mode) .pro-hdr-btn.unlocked{background:#fff;color:var(--dim);border-color:var(--dl-line);}
+/* score card */
+body.dl-look:not(.light-mode):not(.sun-mode) .scoreboard{background:#fff !important;border:0;border-radius:22px;margin:4px 16px 12px;padding:16px;gap:10px;align-items:flex-start;box-shadow:var(--dl-shadow);}
+body.dl-look:not(.light-mode):not(.sun-mode) .sc-team{min-width:0;}
+body.dl-look:not(.light-mode):not(.sun-mode) .sc-team.us{align-items:flex-start;}
+body.dl-look:not(.light-mode):not(.sun-mode) .sc-team.them{align-items:flex-end;}
+body.dl-look:not(.light-mode):not(.sun-mode) .scoreboard .sc-name{font-size:13px;letter-spacing:0;text-transform:none;color:var(--dim);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+body.dl-look:not(.light-mode):not(.sun-mode) .sc-team.us .sc-name{color:var(--dl-acc);}
+body.dl-look:not(.light-mode):not(.sun-mode) .scoreboard .sc-num{font-size:52px;letter-spacing:-2px;font-variant-numeric:tabular-nums;}
+body.dl-look:not(.light-mode):not(.sun-mode) #sc-us{color:var(--txt) !important;}
+body.dl-look:not(.light-mode):not(.sun-mode) .sc-team.them .sc-num{color:var(--dim);}
+body.dl-look:not(.light-mode):not(.sun-mode) .sc-btns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%;margin-top:8px;}
+body.dl-look:not(.light-mode):not(.sun-mode) .sb,body.dl-look:not(.light-mode):not(.sun-mode) .sb.p1,body.dl-look:not(.light-mode):not(.sun-mode) .sb.p2{background:var(--dark3);border-color:transparent;border-radius:14px;padding:0;font-size:12px;color:var(--txt);}
+body.dl-look:not(.light-mode):not(.sun-mode) .sb.un{color:var(--dim);}
+body.dl-look:not(.light-mode):not(.sun-mode) .sc-team.us .sb.td-btn{background:var(--dl-acc) !important;border-color:transparent !important;color:#fff !important;}
+body.dl-look:not(.light-mode):not(.sun-mode) .sc-team.them .sb.td-btn{background:var(--dark3) !important;border-color:transparent !important;color:var(--txt) !important;}
+body.dl-look:not(.light-mode):not(.sun-mode) .sc-div{font-family:var(--font-ui);font-size:12px;font-weight:700;color:var(--dim);background:var(--dark3);border-radius:999px;padding:6px 10px;margin-top:22px;}
+/* penalties, quarter pills, live + stat coach rows, quick actions */
+body.dl-look:not(.light-mode):not(.sun-mode) .pen-bar{background:#fff;border:0;border-radius:18px;margin:0 16px 10px;padding:8px 12px;gap:6px;box-shadow:var(--dl-shadow);}
+body.dl-look:not(.light-mode):not(.sun-mode) .pen-team{gap:6px;min-width:0;}
+body.dl-look:not(.light-mode):not(.sun-mode) .pen-label{letter-spacing:0;font-size:11px;line-height:1.15;color:var(--dim);white-space:normal;min-width:0;}
+body.dl-look:not(.light-mode):not(.sun-mode) .pen-div{display:none;}
+body.dl-look:not(.light-mode):not(.sun-mode) .pen-btn{border-radius:12px;background:var(--rdim);border-color:transparent;color:var(--rose);}
+body.dl-look:not(.light-mode):not(.sun-mode) .pen-btn.pen-undo{background:var(--dark3);color:var(--dim);}
+body.dl-look:not(.light-mode):not(.sun-mode) .pen-count{color:var(--rose);}
+body.dl-look:not(.light-mode):not(.sun-mode) .qbar{background:transparent;border-bottom:0;margin:0 16px 8px;gap:6px;}
+body.dl-look:not(.light-mode):not(.sun-mode) .qtab{border-bottom:0;border-radius:999px;background:#E4E8EE;color:var(--dim);letter-spacing:0;padding:8px 0;}
+body.dl-look:not(.light-mode):not(.sun-mode) .qtab.active{background:var(--txt);color:#fff;border-bottom-color:transparent;}
+body.dl-look:not(.light-mode):not(.sun-mode) .sync-bar,body.dl-look:not(.light-mode):not(.sun-mode) .statcoach-bar{background:#fff;border-color:transparent;border-radius:16px;margin-left:16px;margin-right:16px;box-shadow:var(--dl-shadow);}
+body.dl-look:not(.light-mode):not(.sun-mode) #quick-action-strip button{background:#fff !important;border:1px solid var(--dl-line) !important;border-radius:999px !important;color:var(--txt) !important;}
+/* tabs as a pill control */
+body.dl-look:not(.light-mode):not(.sun-mode) .nav-tabs{background:#E4E8EE;border:0;border-radius:999px;padding:4px;margin:8px 16px 4px;}
+body.dl-look:not(.light-mode):not(.sun-mode) .nav-tab{display:flex;align-items:center;justify-content:center;gap:4px;border-bottom:0;border-radius:999px;padding:10px 2px;font-size:13px;letter-spacing:0;text-transform:none;color:var(--dim);}
+body.dl-look:not(.light-mode):not(.sun-mode) .nav-tab svg{display:none;}
+body.dl-look:not(.light-mode):not(.sun-mode) .nav-tab.active{background:#fff;color:var(--txt);box-shadow:var(--dl-shadow);}
+body.dl-look:not(.light-mode):not(.sun-mode) .nav-tab .pro-badge{font-size:9px;padding:1px 4px;}
+/* players: two-column tiles; the open player and the QB take the full row */
+body.dl-look:not(.light-mode):not(.sun-mode) .player-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+body.dl-look:not(.light-mode):not(.sun-mode) .player-card{background:#fff;border:1px solid transparent !important;border-radius:18px;box-shadow:var(--dl-shadow);}
+body.dl-look:not(.light-mode):not(.sun-mode) .player-card.expanded,body.dl-look:not(.light-mode):not(.sun-mode) .player-card.is-qb{grid-column:1 / -1;}
+body.dl-look:not(.light-mode):not(.sun-mode) .player-list .player-card.expanded{border-color:var(--dl-acc) !important;}
+body.dl-look:not(.light-mode):not(.sun-mode) .player-header{padding:10px 12px;gap:6px;}
+body.dl-look:not(.light-mode):not(.sun-mode) .player-card:not(.expanded):not(.is-qb) .player-header{flex-direction:column;align-items:flex-start;}
+body.dl-look:not(.light-mode):not(.sun-mode) .player-card:not(.expanded):not(.is-qb) .pqs{justify-content:flex-start;}
+body.dl-look:not(.light-mode):not(.sun-mode) .pnum{background:color-mix(in srgb,var(--dl-acc) 12%,#fff) !important;color:var(--dl-acc) !important;border-radius:50%;width:36px;height:36px;font-size:13px !important;}
+body.dl-look:not(.light-mode):not(.sun-mode) .player-card:not(.is-qb) .jersey-badge{display:none;}
+body.dl-look:not(.light-mode):not(.sun-mode) .pname{font-family:var(--font-body);font-size:14px;font-weight:700;}
+body.dl-look:not(.light-mode):not(.sun-mode) .sp{background:var(--dark3);border-radius:999px;}
+body.dl-look:not(.light-mode):not(.sun-mode) .stat-btns{gap:8px;padding:0 12px 12px;}
+body.dl-look:not(.light-mode):not(.sun-mode) .stb{background:var(--dark3);border-color:transparent;border-radius:16px;min-height:58px;}
+body.dl-look:not(.light-mode):not(.sun-mode) .stb .bl2{letter-spacing:0;}
+/* other cards, sheets, toast */
+body.dl-look:not(.light-mode):not(.sun-mode) .rot-card,body.dl-look:not(.light-mode):not(.sun-mode) .sc-card{background:#fff;border-color:transparent;border-radius:18px;box-shadow:var(--dl-shadow);}
+body.dl-look:not(.light-mode):not(.sun-mode) .rot-sec-lbl,body.dl-look:not(.light-mode):not(.sun-mode) .season-sec{letter-spacing:.5px;}
+body.dl-look:not(.light-mode):not(.sun-mode) .rbtn{border-radius:12px;}
+body.dl-look:not(.light-mode):not(.sun-mode) .sheet-btn{background:var(--dark3);border-color:var(--dl-line);border-radius:14px;}
+body.dl-look:not(.light-mode):not(.sun-mode) .undo-toast{background:#0F172A;}
+body.dl-look:not(.light-mode):not(.sun-mode) .toast-msg{color:#fff;}
+body.dl-look:not(.light-mode):not(.sun-mode) .qb-badge{color:#fff;}
+body.dl-look:not(.light-mode):not(.sun-mode) #toast-undo-btn{background:var(--dl-acc) !important;color:#fff !important;}
+/* Daylight: text that the classic styles hard-code as white or team-gold needs a readable color on white */
+body.dl-look:not(.light-mode):not(.sun-mode) [style*="color:rgba(255,255,255"]{color:var(--dim) !important;}
+body.dl-look:not(.light-mode):not(.sun-mode) .wg-tos-card,body.dl-look:not(.light-mode):not(.sun-mode) .wg-license-card{background:#fff;border-color:var(--dl-line);box-shadow:var(--dl-shadow);}
+body.dl-look:not(.light-mode):not(.sun-mode) .wg-tos-label{color:var(--dim);}
+body.dl-look:not(.light-mode):not(.sun-mode) .wg-tos-label a{color:var(--dl-acc);}
+body.dl-look:not(.light-mode):not(.sun-mode) .wg-oauth-btn{background:var(--dark3);border-color:var(--dl-line);color:var(--txt);}
+body.dl-look:not(.light-mode):not(.sun-mode) .wg-divider{color:var(--dim);}
+body.dl-look:not(.light-mode):not(.sun-mode) .wg-divider::before,body.dl-look:not(.light-mode):not(.sun-mode) .wg-divider::after{background:var(--dl-line);}
+body.dl-look:not(.light-mode):not(.sun-mode) .wg-email-input{background:var(--dark3);border-color:var(--dl-line);color:var(--txt);}
+body.dl-look:not(.light-mode):not(.sun-mode) .wg-email-input::placeholder{color:var(--dimmer);}
+body.dl-look:not(.light-mode):not(.sun-mode) .wg-magic-btn{background:var(--dl-acc);color:#fff;}
+body.dl-look:not(.light-mode):not(.sun-mode) .wg-lite-btn{border-color:var(--dl-line);color:var(--dim);}
+body.dl-look:not(.light-mode):not(.sun-mode) .wg-status.info{color:var(--orange);}
+body.dl-look:not(.light-mode):not(.sun-mode) .gate-input{background:var(--dark3);border-color:var(--dl-line);color:var(--txt);}
+body.dl-look:not(.light-mode):not(.sun-mode) .gate-label{color:var(--dim);}
+body.dl-look:not(.light-mode):not(.sun-mode) .sync-bar span:not(.pro-badge),body.dl-look:not(.light-mode):not(.sun-mode) .statcoach-bar span:not(.pro-badge){color:var(--txt) !important;}
+body.dl-look:not(.light-mode):not(.sun-mode) .sync-bar button,body.dl-look:not(.light-mode):not(.sun-mode) .statcoach-bar button{white-space:nowrap;}
+body.dl-look:not(.light-mode):not(.sun-mode) .pqs .sp[style]{color:var(--orange) !important;background:var(--odim) !important;}
+body.dl-look:not(.light-mode):not(.sun-mode) .stb .bc[style]{color:var(--orange) !important;}
+body.dl-look:not(.light-mode):not(.sun-mode) .jersey-badge{color:var(--dim) !important;background:var(--dark3) !important;border-color:var(--dl-line) !important;}
+body.dl-look:not(.light-mode):not(.sun-mode) .next-up-box{background:#fff !important;border-color:var(--dl-line) !important;border-radius:18px;box-shadow:var(--dl-shadow);}
+body.dl-look:not(.light-mode):not(.sun-mode) .next-up-title,body.dl-look:not(.light-mode):not(.sun-mode) .next-up-title span{color:var(--txt) !important;}
+body.dl-look:not(.light-mode):not(.sun-mode) .next-up-title .field-count-badge{background:var(--dark3) !important;}
+body.dl-look:not(.light-mode):not(.sun-mode) .rot-live-bar{background:#fff;border-color:transparent;border-radius:16px;box-shadow:var(--dl-shadow);}
+body.dl-look:not(.light-mode):not(.sun-mode) .podium-card{background:#fff !important;border-color:var(--dl-line) !important;box-shadow:var(--dl-shadow);border-radius:18px;}
+body.dl-look:not(.light-mode):not(.sun-mode) .podium-card.gold{border-color:#D9A300 !important;}
+body.dl-look:not(.light-mode):not(.sun-mode) .podium-card.gold .podium-name,body.dl-look:not(.light-mode):not(.sun-mode) .podium-card.gold .podium-pts{color:#8A6100;}
+body.dl-look:not(.light-mode):not(.sun-mode) .podium-card.silver .podium-name,body.dl-look:not(.light-mode):not(.sun-mode) .podium-card.silver .podium-pts{color:#566173;}
+body.dl-look:not(.light-mode):not(.sun-mode) .podium-card.bronze .podium-name,body.dl-look:not(.light-mode):not(.sun-mode) .podium-card.bronze .podium-pts{color:#9A4F12;}
+body.dl-look:not(.light-mode):not(.sun-mode) .qb-sum-card{background:#fff !important;border-color:var(--dl-line) !important;border-radius:18px;box-shadow:var(--dl-shadow);}
 .mode-toggle{background:none;border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:5px 9px;
   font-size:16px;cursor:pointer;line-height:1;transition:border-color .2s;}
 .mode-toggle:hover{border-color:rgba(255,255,255,.65);}
@@ -3038,6 +3177,8 @@ function applyTheme(){
   var root=document.documentElement;
   try{var dp=document.getElementById('colors-dot-primary'),ds=document.getElementById('colors-dot-secondary');if(dp)dp.style.background=p;if(ds)ds.style.background=s;}catch(e){}
   root.style.setProperty('--p',p);root.style.setProperty('--p2',p2);
+  // Accent that stays readable on the light Daylight look (light team colors get darkened)
+  root.style.setProperty('--acc-on-light',pLight?darken(p,120):p);
   root.style.setProperty('--s',s);root.style.setProperty('--s2',darken(s,50));
   root.style.setProperty('--pdim',rgba(pSafe,.15));root.style.setProperty('--sdim',rgba(s,.15));
   root.style.setProperty('--pglow',rgba(pSafe,.4));root.style.setProperty('--sglow',rgba(s,.35));
@@ -3459,6 +3600,7 @@ window.onload=function(){
   var savedMode=ffStore.getItem('ff_display_mode');
   if(savedMode){applyDisplayMode(savedMode);}
   else if(ffStore.getItem('ff_light_mode')==='1'){applyLightMode(true);}
+  try{if(currentLook())applyLook(currentLook());}catch(e){}
   // Onboarding — show for first-time users
   if(!ffStore.getItem('ff_onboarded')) showOnboarding();
   // Load any saved Firebase config
@@ -7646,30 +7788,57 @@ function applyLightMode(on){
    A device-level preference (not account data), so it lives outside ffStore.
 ════════════════════════════════════════════════════════════ */
 var LOOK_KEY='cgx_look';
+var LOOKS={
+  broadcast:{cls:'bx-look',name:'Broadcast',theme:'#0B0C0F'},
+  daylight:{cls:'dl-look',name:'Daylight',theme:'#F2F4F7'}
+};
+function currentLook(){try{var l=localStorage.getItem(LOOK_KEY);return LOOKS[l]?l:null;}catch(e){return null;}}
+function lookIsOn(){return !!currentLook();}
+function applyLook(look){
+  Object.keys(LOOKS).forEach(function(k){document.body.classList.toggle(LOOKS[k].cls,k===look);});
+  try{var tc=document.querySelector('meta[name="theme-color"]');if(tc)tc.setAttribute('content',look?LOOKS[look].theme:'#AA0000');}catch(e){}
+  // A look sets its own light or dark, so the classic light/sun modes step aside while one is on
+  if(look){document.body.classList.remove('light-mode','sun-mode');}
+}
 function initLook(){
-  var look=null,q=null;
+  var q=null;
   try{
     q=new URLSearchParams(window.location.search).get('look');
-    if(q==='broadcast'){localStorage.setItem(LOOK_KEY,'broadcast');}
+    if(q&&LOOKS[q]){localStorage.setItem(LOOK_KEY,q);}
     else if(q==='classic'){localStorage.removeItem(LOOK_KEY);}
-    look=localStorage.getItem(LOOK_KEY);
   }catch(e){}
-  var on=(look==='broadcast');
-  document.body.classList.toggle('bx-look',on);
-  try{var tc=document.querySelector('meta[name="theme-color"]');if(tc&&on)tc.setAttribute('content','#0B0C0F');}catch(e){}
-  if(q==='broadcast'||q==='classic'){
-    setTimeout(function(){try{showToast(on?'New look preview is on':'Classic look restored');}catch(e){}},900);
+  var look=currentLook();
+  applyLook(look);
+  if(q&&(LOOKS[q]||q==='classic')){
+    setTimeout(function(){try{showToast(look?LOOKS[look].name+' look is on':'Classic look restored');}catch(e){}},900);
   }
 }
-function lookIsOn(){return document.body.classList.contains('bx-look');}
-function toggleLook(){
-  var on=!lookIsOn();
-  try{if(on)localStorage.setItem(LOOK_KEY,'broadcast');else localStorage.removeItem(LOOK_KEY);}catch(e){}
-  document.body.classList.toggle('bx-look',on);
-  try{var tc=document.querySelector('meta[name="theme-color"]');if(tc)tc.setAttribute('content',on?'#0B0C0F':'#AA0000');}catch(e){}
-  // The preview is dark-mode only for now, so switch to dark when turning it on
-  if(on&&displayMode!=='dark'){applyDisplayMode('dark');try{ffStore.setItem('ff_display_mode','dark');ffStore.setItem('ff_light_mode','0');}catch(e){}}
-  showToast(on?'New look preview is on':'Classic look restored');
+function setLook(look){
+  if(!LOOKS[look])look=null;
+  try{if(look)localStorage.setItem(LOOK_KEY,look);else localStorage.removeItem(LOOK_KEY);}catch(e){}
+  applyLook(look);
+  if(!look){
+    // Back to classic: bring back whichever classic display mode was saved
+    try{applyDisplayMode(ffStore.getItem('ff_display_mode')||'dark');}catch(e){}
+  }
+  showToast(look?LOOKS[look].name+' look is on':'Classic look restored');
+}
+function toggleLook(){setLook(lookIsOn()?null:'broadcast');}
+function openLookPicker(){
+  var cur=currentLook();
+  function opt(id,name,desc,sw){
+    return '<button type="button" class="look-opt'+((cur||null)===id?' sel':'')+'" onclick="_sheetClose(true);setLook('+(id?"'"+id+"'":'null')+')">'
+      +'<span class="look-sw" style="background:'+sw[0]+';border-color:'+sw[1]+'"><span style="background:'+sw[2]+'"></span></span>'
+      +'<span><span class="look-name">'+name+((cur||null)===id?' · current':'')+'</span><span class="look-desc">'+desc+'</span></span></button>';
+  }
+  _sheetResolve=function(){};
+  _sheetOpen({title:'Choose a look',icon:'star',
+    customHtml:'<div class="look-opts">'
+      +opt(null,'Classic','The original look, with dark, light and sun modes',['#111111','#2E2E2E','#FFD700'])
+      +opt('broadcast','Broadcast','Dark and sharp, with a score bar and bottom tabs',['#0B0C0F','#2B303A','#F4F5F7'])
+      +opt('daylight','Daylight','Bright with soft cards, easy to read in the sun',['#FFFFFF','#E3E7ED','#0F172A'])
+      +'</div><p style="font-size:12px;color:var(--dim);margin-bottom:10px">Broadcast and Daylight are previews. Some screens still use the classic layout.</p>',
+    btnsHtml:'<button type="button" class="sheet-btn wide" onclick="_sheetClose(true)">Close</button>'});
 }
 
 /* ════════════════════════════════════════════════════════════
@@ -12302,7 +12471,7 @@ function openAccountMenu(){
       +'<button type="button" class="sheet-btn gold" onclick="_sheetClose(true);promptCoachContactEmail()">'+uiIcon('pencil',14)+' Parent email</button>'
       +'<button type="button" class="sheet-btn" onclick="_sheetClose(true);syncNow()">'+uiIcon('refresh',14)+' Sync now</button>'
       +'<button type="button" class="sheet-btn" onclick="_sheetClose(true);updateMarketingOptIn(false);showToast(\'✅ Unsubscribed from marketing emails\')">'+uiIcon('mail',14)+' Unsubscribe</button>'
-      +'<button type="button" class="sheet-btn" onclick="_sheetClose(true);toggleLook()">'+uiIcon('star',14)+(lookIsOn()?' Classic look':' Try new look')+'</button>'
+      +'<button type="button" class="sheet-btn" onclick="_sheetClose(true);setTimeout(openLookPicker,250)">'+uiIcon('star',14)+' Change look</button>'
       +'<button type="button" class="sheet-btn danger" onclick="_sheetClose(true);authSignOut()">'+uiIcon('logout',14)+' Sign out</button>'
       +'</div>',
     btnsHtml:'<button type="button" class="sheet-btn wide" onclick="_sheetClose(true)">Close</button>'});
