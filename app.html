@@ -1127,6 +1127,11 @@ body.bx-look:not(.light-mode):not(.sun-mode) .rot-sec-lbl,body.bx-look:not(.ligh
 body.bx-look:not(.light-mode):not(.sun-mode) .rbtn{border-radius:10px;}
 body.bx-look:not(.light-mode):not(.sun-mode) .sheet-btn{background:var(--dark4);border-color:var(--bx-line);}
 /* ── LOOK PICKER (Account → Change look) ── */
+.look-row{display:flex;align-items:center;gap:10px;background:var(--dark2);border:1px solid var(--dark5);border-radius:12px;padding:6px 6px 6px 13px;margin:6px 0;}
+.look-row-lbl{flex:none;font-family:var(--font-ui,'Barlow Condensed',sans-serif);font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--txt);}
+.look-seg{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;background:var(--dark3);border-radius:9px;padding:3px;}
+.look-seg button{min-height:44px;border:0;border-radius:7px;background:transparent;color:var(--dim);font-family:var(--font-ui,'Barlow Condensed',sans-serif);font-size:12px;font-weight:700;letter-spacing:0;cursor:pointer;padding:0 2px;}
+.look-seg button.sel{background:var(--txt);color:var(--dark);}
 .look-opts{display:flex;flex-direction:column;gap:8px;margin:4px 0 14px;}
 .look-opt{display:flex;align-items:center;gap:12px;text-align:left;background:var(--dark3);border:1px solid var(--dark5);border-radius:12px;padding:10px 12px;color:var(--txt);cursor:pointer;min-height:56px;font-family:var(--font-body,'Barlow',sans-serif);}
 .look-opt.sel{border-color:var(--green);}
@@ -2089,6 +2094,15 @@ body.dl-look:not(.light-mode):not(.sun-mode) .qb-sum-card{background:#fff !impor
       </div>
     </div>
     </div><!-- /team-colors-panel -->
+    <!-- APP LOOK: one-tap switch between Classic / Broadcast / Daylight (same choice as Account → Change look) -->
+    <div class="look-row" role="group" aria-label="App look">
+      <span class="look-row-lbl">App Look</span>
+      <div class="look-seg">
+        <button type="button" data-look="" onclick="setLook(null)">Classic</button>
+        <button type="button" data-look="broadcast" onclick="setLook('broadcast')">Broadcast</button>
+        <button type="button" data-look="daylight" onclick="setLook('daylight')">Daylight</button>
+      </div>
+    </div>
 
     <div class="setup-section-lbl lbl-ic"><svg xmlns="http://www.w3.org/2000/svg" class="ui-ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2h6a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2 M9 12h6 M9 16h4"/></svg>Game Setup</div>
     <div class="fg"><label>Opponent Team</label>
@@ -7797,6 +7811,7 @@ function lookIsOn(){return !!currentLook();}
 function applyLook(look){
   Object.keys(LOOKS).forEach(function(k){document.body.classList.toggle(LOOKS[k].cls,k===look);});
   try{var tc=document.querySelector('meta[name="theme-color"]');if(tc)tc.setAttribute('content',look?LOOKS[look].theme:'#AA0000');}catch(e){}
+  try{document.querySelectorAll('.look-seg button').forEach(function(b){b.classList.toggle('sel',(b.getAttribute('data-look')||null)===(look||null));});}catch(e){}
   // A look sets its own light or dark, so the classic light/sun modes step aside while one is on
   if(look){document.body.classList.remove('light-mode','sun-mode');}
 }
