@@ -17,7 +17,7 @@ const game = (changes={}) => ({
 const backupPath = '/api/backup-season';
 async function open(page, setup={}) {
   const errors=[], requests=[];
-  let reply=setup.reply || { success:true, found:true, backup_data:{ season:[game()] }, updated_at:'2025-12-14T08:00:00Z' };
+  let reply=setup.reply || { success:true, found:true, backup_data:{ season:[game()], teamId:'default', team:'My Team (at backup)' }, updated_at:'2025-12-14T08:00:00Z' };
   page.on('pageerror', error=>errors.push(error.message));
   await page.route('**/*', async route => {
     const req=route.request(), url=new URL(req.url());
@@ -150,6 +150,8 @@ test('backup request preserves all current fake games, and verified restore repl
   expect(f.requests[0]).toMatchObject({method:'POST',data:{backup_data:{season:[{opp:'Old opponent',us:24}]}}});
   await page.locator('[onclick*="cloudRestore\x27,cloudRestore"]').click();
   await expect(page.locator('#sheet-title')).toHaveText('Restore cloud backup?');
+  await expect(page.locator('#sheet-body')).toContainText('Backup team: “My Team (at backup)”');
+  await expect(page.locator('#sheet-body')).toContainText('Selected team: “My Team”');
   expect((await local(page))[0].opp).toBe('Old opponent');
   await page.locator('#app-sheet').getByRole('button',{name:'Cancel',exact:true}).click();
   expect((await local(page))[0].opp).toBe('Old opponent');
@@ -159,6 +161,64 @@ test('backup request preserves all current fake games, and verified restore repl
   expect((await local(page))[0].opp).toBe('St. John’s');
   expect(f.requests.map(r=>r.method)).toEqual(['POST','GET','GET']);
   expect(f.errors).toEqual([]);
+});
+
+
+test('cloud restore blocks a different team ID even with the same display name',async({page})=>{
+  await open(page,{
+    records:[game({opp:'Keep current game'})],
+    reply:{success:true,found:true,backup_data:{season:[game()],teamId:'another-team',team:'My Team'}},
+  });
+  await pretendSignedIn(page);
+  const original=await local(page);
+  await page.locator('[onclick*="cloudRestore\x27,cloudRestore"]').click();
+  await expect(page.locator('#toast')).toContainText('Restore stopped');
+  await expect(page.locator('#toast')).toContainText('does not match');
+  await expect(page.locator('#app-sheet')).not.toHaveClass(/open/);
+  expect(await local(page)).toEqual(original);
+});
+
+test('unnamed legacy cloud backup requires explicit typed confirmation',async({page})=>{
+  await open(page,{
+    records:[game({opp:'Keep current game'})],
+    reply:{success:true,found:true,backup_data:[game()]},
+  });
+  await pretendSignedIn(page);
+  const original=await local(page);
+  const button=page.locator('[onclick*="cloudRestore\x27,cloudRestore"]');
+  await button.click();
+  await expect(page.locator('#sheet-title')).toHaveText('Restore an older, unverified backup?');
+  await expect(page.locator('#sheet-body')).toContainText('Backup team: unverified');
+  await expect(page.locator('#sheet-body')).toContainText('Selected team: “My Team”');
+  await page.locator('#app-sheet').getByRole('button',{name:'Cancel',exact:true}).click();
+  expect(await local(page)).toEqual(original);
+  await button.click();
+  await page.locator('#app-sheet').getByRole('button',{name:'Restore',exact:true}).click();
+  expect(await local(page)).toEqual(original);
+  await button.click();
+  await page.locator('#sheet-input').fill('RESTORE');
+  await page.locator('#app-sheet').getByRole('button',{name:'Restore',exact:true}).click();
+  await expect(page.locator('#toast')).toContainText('Restored 1 games');
+  expect((await local(page))[0].opp).toBe('St. John’s');
+});
+
+test('switching teams while the cloud restore sheet is open preserves both seasons',async({page})=>{
+  await open(page,{records:[game({opp:'First team original'})]});
+  await pretendSignedIn(page);
+  const original=await local(page);
+  const second=game({id:1765144444000,opp:'Second team original'});
+  await page.evaluate(g=>{
+    saveTeams([{id:'default',name:'My Team'},{id:'alternate',name:'Alternate Team'}]);
+    ffStore.setItem(getTeamSeasonKey('alternate'),JSON.stringify([g]));
+  },second);
+  await page.locator('[onclick*="cloudRestore\x27,cloudRestore"]').click();
+  await expect(page.locator('#sheet-title')).toHaveText('Restore cloud backup?');
+  await page.evaluate(()=>setActiveTeam('alternate'));
+  await page.locator('#sheet-ok').click();
+  await expect(page.locator('#toast')).toContainText('Active team changed');
+  expect(await local(page)).toEqual([second]);
+  await page.evaluate(()=>setActiveTeam('default'));
+  expect(await local(page)).toEqual(original);
 });
 
 test('missing, empty and malformed backups never open a destructive confirmation',async({page})=>{

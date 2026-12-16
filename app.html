@@ -6418,25 +6418,47 @@ function cloudBackup(){
 function cloudRestore(){
   var token=getAuthToken();
   if(!token){showToast('❌ Sign in required for cloud restore');return;}
-  var targetKey=LS_KEY;
+  var targetKey=LS_KEY,targetId=ACTIVE_TEAM_ID,targetTeam=getActiveTeamName(),targetScope=ffScope;
+  function stillOnTarget(){
+    if(ffSwitching||targetScope!==ffScope){showToast('Active account changed. Start the restore again.');return false;}
+    if(targetId!==ACTIVE_TEAM_ID||targetKey!==LS_KEY){showToast('Active team changed. Start the restore again.');return false;}
+    return true;
+  }
+  if(!stillOnTarget())return;
   showToast('☁️ Fetching backup…');
   fetch(BACKUP_URL,{headers:{'Authorization':'Bearer '+token}})
   .then(function(r){return r.json();})
   .then(function(data){
     if(!data.success){showToast('❌ '+(data.error||'Restore failed'));return;}
     if(!data.found){showToast('⚠️ No cloud backup found for this license');return;}
+    if(!stillOnTarget())return;
+    var backup=data.backup_data;
+    var sourceId=seasonMap(backup)?backup.teamId:null;
+    var sourceName=seasonMap(backup)&&typeof backup.team==='string'?backup.team.trim().slice(0,120):'';
+    if(sourceId!=null&&typeof sourceId!=='string'){
+      showToast('⚠️ Restore stopped: backup team information is invalid.');return;
+    }
+    var knownSource=typeof sourceId==='string'&&sourceId.trim()!=='';
+    if(knownSource&&sourceId!==targetId){
+      showToast('⚠️ Restore stopped: '+(sourceName?'backup for “'+sourceName+'”':'backup for another team')+' does not match “'+targetTeam+'”. Select the backup’s original team to restore.');
+      return;
+    }
     var games;
-    try{games=parseSeasonBackup(data.backup_data);}
+    try{games=parseSeasonBackup(backup);}
     catch(e){showToast('⚠️ Restore stopped: '+e.message);return;}
     if(!games.length){showToast('⚠️ Backup is empty');return;}
-    if(targetKey!==LS_KEY){showToast('Active team changed. Start the restore again.');return;}
     var when=data.updated_at?new Date(data.updated_at).toLocaleDateString():'unknown date';
-    return appConfirm({title:'Restore cloud backup?',body:games.length+' game'+(games.length===1?'':'s')+' from '+when+'. This replaces the season history on this device.',ok:'Restore',gold:true,icon:'cloud'}).then(function(yes){
-    if(!yes)return;
-    if(targetKey!==LS_KEY){showToast('Active team changed. Start the restore again.');return;}
-    if(!saveSeason(games,true))return;
-    renderSeasonScreen();
-    showToast('✅ Restored '+games.length+' games from cloud!');
+    var sourceLabel=knownSource?(sourceName?'“'+sourceName+'”':'“'+targetTeam+'” (matching team ID)')
+      :('unverified (older backup without a team ID)'+(sourceName?'; saved label: “'+sourceName+'”':''));
+    var body=games.length+' game'+(games.length===1?'':'s')+' from '+when+'. Backup team: '+sourceLabel+'. Selected team: “'+targetTeam+'”. This replaces only the selected team’s season history on this device.';
+    var confirmation=knownSource
+      ? appConfirm({title:'Restore cloud backup?',body:body,ok:'Restore',gold:true,icon:'cloud'})
+      : appPrompt({title:'Restore an older, unverified backup?',body:body+' Only continue if you know this backup belongs to the selected team. Type RESTORE to proceed.',ok:'Restore',icon:'cloud'}).then(function(answer){return answer==='RESTORE';});
+    return confirmation.then(function(yes){
+      if(!yes||!stillOnTarget())return;
+      if(!saveSeason(games,true))return;
+      renderSeasonScreen();
+      showToast('✅ Restored '+games.length+' games from cloud!');
     });
   })
   .catch(function(){
