@@ -6450,7 +6450,7 @@ function cloudRestore(){
     var when=data.updated_at?new Date(data.updated_at).toLocaleDateString():'unknown date';
     var sourceLabel=knownSource?(sourceName?'“'+sourceName+'”':'“'+targetTeam+'” (matching team ID)')
       :('unverified (older backup without a team ID)'+(sourceName?'; saved label: “'+sourceName+'”':''));
-    var body=games.length+' game'+(games.length===1?'':'s')+' from '+when+'. Backup team: '+sourceLabel+'. Selected team: “'+targetTeam+'”. This replaces only the selected team’s season history on this device.';
+    var body=games.length+' game'+(games.length===1?'':'s')+' from '+when+'. Backup team: '+sourceLabel+'. Selected team: “'+targetTeam+'”. This replaces the selected team’s season history on this device. With Pro cloud sync, the restored history can also sync to your other devices signed in to this account.';
     var confirmation=knownSource
       ? appConfirm({title:'Restore cloud backup?',body:body,ok:'Restore',gold:true,icon:'cloud'})
       : appPrompt({title:'Restore an older, unverified backup?',body:body+' Only continue if you know this backup belongs to the selected team. Type RESTORE to proceed.',ok:'Restore',icon:'cloud'}).then(function(answer){return answer==='RESTORE';});

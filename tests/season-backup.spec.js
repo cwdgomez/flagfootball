@@ -56,6 +56,17 @@ async function pretendSignedIn(page){
   });
 }
 
+async function mockProSync(page){
+  await pretendSignedIn(page);
+  await page.evaluate(()=>{
+    syncOwnerId=()=> 'synthetic-restore-owner';
+    isPro=()=>true;
+    window.fixtureQueued=[];
+    SYNC_ENGINE.queueChange=(...args)=>fixtureQueued.push(args);
+  });
+}
+const queuedSeasonChanges=page=>page.evaluate(()=>fixtureQueued.filter(args=>args[1]==='season'));
+
 test('legacy array and wrapped JSON load with numeric totals, date and ordinary punctuation',async({page})=>{
   const f=await open(page);
   const second=game({id:'1765111111111',opp:'Canyon',us:'12',them:'6',playerStats:{'Sam & Riley':{catches:'3',score:'9'}}});
@@ -144,7 +155,7 @@ test('the saved-stat print view keeps names and scores without actual printing',
 
 test('backup request preserves all current fake games, and verified restore replaces only after consent',async({page})=>{
   const f=await open(page,{records:[game({opp:'Old opponent'})]});
-  await pretendSignedIn(page);
+  await mockProSync(page);
   await page.locator('[onclick*="cloudBackup\x27,cloudBackup"]').click();
   await expect(page.locator('#toast')).toContainText('Season backed up to cloud');
   expect(f.requests[0]).toMatchObject({method:'POST',data:{backup_data:{season:[{opp:'Old opponent',us:24}]}}});
@@ -152,13 +163,18 @@ test('backup request preserves all current fake games, and verified restore repl
   await expect(page.locator('#sheet-title')).toHaveText('Restore cloud backup?');
   await expect(page.locator('#sheet-body')).toContainText('Backup team: “My Team (at backup)”');
   await expect(page.locator('#sheet-body')).toContainText('Selected team: “My Team”');
+  await expect(page.locator('#sheet-body')).toContainText('With Pro cloud sync, the restored history can also sync to your other devices signed in to this account.');
   expect((await local(page))[0].opp).toBe('Old opponent');
+  expect(await queuedSeasonChanges(page)).toEqual([]);
   await page.locator('#app-sheet').getByRole('button',{name:'Cancel',exact:true}).click();
   expect((await local(page))[0].opp).toBe('Old opponent');
+  expect(await queuedSeasonChanges(page)).toEqual([]);
   await page.locator('[onclick*="cloudRestore\x27,cloudRestore"]').click();
   await page.locator('#sheet-ok').click();
   await expect(page.locator('#toast')).toContainText('Restored 1 games');
-  expect((await local(page))[0].opp).toBe('St. John’s');
+  const restored=await local(page);
+  expect(restored[0].opp).toBe('St. John’s');
+  expect(await queuedSeasonChanges(page)).toEqual([['default','season',restored]]);
   expect(f.requests.map(r=>r.method)).toEqual(['POST','GET','GET']);
   expect(f.errors).toEqual([]);
 });
@@ -169,13 +185,14 @@ test('cloud restore blocks a different team ID even with the same display name',
     records:[game({opp:'Keep current game'})],
     reply:{success:true,found:true,backup_data:{season:[game()],teamId:'another-team',team:'My Team'}},
   });
-  await pretendSignedIn(page);
+  await mockProSync(page);
   const original=await local(page);
   await page.locator('[onclick*="cloudRestore\x27,cloudRestore"]').click();
   await expect(page.locator('#toast')).toContainText('Restore stopped');
   await expect(page.locator('#toast')).toContainText('does not match');
   await expect(page.locator('#app-sheet')).not.toHaveClass(/open/);
   expect(await local(page)).toEqual(original);
+  expect(await queuedSeasonChanges(page)).toEqual([]);
 });
 
 test('unnamed legacy cloud backup requires explicit typed confirmation',async({page})=>{
