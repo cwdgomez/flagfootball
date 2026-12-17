@@ -1,8 +1,4 @@
 User-agent: *
 Allow: /
-Disallow: /auth-callback.html
-Disallow: /app.html
-Disallow: /unsubscribe.html
-Disallow: /rsvp.html
 
 Sitemap: https://cgmaxfftp.com/sitemap.xml
