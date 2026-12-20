@@ -663,6 +663,41 @@
             font-weight: 700;
         }
 
+        .round-robin-matches {
+            margin-top: 24px;
+        }
+
+        .round-robin-matches h3 {
+            margin: 0 0 12px;
+        }
+
+        .round-robin-match-list {
+            list-style: none;
+            padding: 0;
+            display: grid;
+            gap: 8px;
+        }
+
+        .round-robin-match-score {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1px solid var(--dark5);
+            border-radius: 8px;
+            background: var(--dark4);
+            color: var(--txt);
+            cursor: pointer;
+            text-align: left;
+        }
+
+        .round-robin-match-score:hover {
+            border-color: var(--gold);
+        }
+
+        .round-robin-match-score:focus-visible {
+            outline: 2px solid var(--gold);
+            outline-offset: 2px;
+        }
+
         /* History */
         .tournament-history {
             margin-top: 60px;
@@ -1010,6 +1045,12 @@
                 <tbody id="standingsBody"></tbody>
             </table>
 
+            <section class="round-robin-matches" aria-labelledby="roundRobinMatchesTitle">
+                <h3 id="roundRobinMatchesTitle">Matchups</h3>
+                <p>Choose a matchup to enter or edit the final score. Wins are worth 2 points. Resolve a tied score before saving.</p>
+                <ul class="round-robin-match-list" id="roundRobinMatches"></ul>
+            </section>
+
             <div class="tournament-history" id="historySection2"></div>
         </div>
     </main>
@@ -1175,6 +1216,12 @@
                 inp.value.trim() || `Team ${i + 1}`
             );
 
+            if (state.format === 'roundrobin' &&
+                new Set(state.teamNames.map(team => team.toLowerCase())).size !== state.teamNames.length) {
+                alert('Each round-robin team needs a unique name.');
+                return;
+            }
+
             state.tournament = {
                 id: Date.now(),
                 name,
@@ -1195,6 +1242,7 @@
             }
 
             saveTournament();
+            showTournamentView();
             renderBracket();
         }
 
@@ -1254,11 +1302,6 @@
         function generateRoundRobin() {
             const teams = state.teamNames;
             const matches = [];
-            const standings = {};
-
-            teams.forEach(team => {
-                standings[team] = { w: 0, l: 0, pf: 0, pa: 0 };
-            });
 
             // Generate all matchups
             for (let i = 0; i < teams.length; i++) {
@@ -1273,7 +1316,7 @@
             }
 
             state.tournament.roundRobinMatches = matches;
-            state.tournament.standings = standings;
+            state.tournament.standings = calculateRoundRobinStandings(state.tournament);
         }
 
         function saveTournament() {
@@ -1286,14 +1329,16 @@
                 state.tournament = JSON.parse(saved);
                 state.teamNames = state.tournament.teams;
                 state.format = state.tournament.format;
+                showTournamentView();
                 renderBracket();
-                document.getElementById('setupScreen').classList.remove('active');
-                if (state.format === 'roundrobin') {
-                    document.getElementById('roundRobinView').classList.add('active');
-                } else {
-                    document.getElementById('bracketView').classList.add('active');
-                }
             }
+        }
+
+        function showTournamentView() {
+            document.getElementById('setupScreen').classList.remove('active');
+            const isRoundRobin = state.tournament.format === 'roundrobin';
+            document.getElementById('roundRobinView').classList.toggle('active', isRoundRobin);
+            document.getElementById('bracketView').classList.toggle('active', !isRoundRobin);
         }
 
         function renderBracket() {
@@ -1444,14 +1489,47 @@
             `;
         }
 
+        function isRoundRobinScore(value) {
+            return Number.isSafeInteger(value) && value >= 0;
+        }
+
+        function calculateRoundRobinStandings(tournament) {
+            // Recompute from results rather than incrementing cached totals, so editing
+            // a score never counts the same game twice. Object.fromEntries safely keeps
+            // even names that coincide with inherited object properties as own keys.
+            const standings = Object.fromEntries(tournament.teams.map(team => [team, { w: 0, l: 0, pf: 0, pa: 0 }]));
+            for (const match of (tournament.roundRobinMatches || [])) {
+                if (!match || match.team1 === match.team2 ||
+                    !Object.hasOwn(standings, match.team1) || !Object.hasOwn(standings, match.team2) ||
+                    !isRoundRobinScore(match.score1) || !isRoundRobinScore(match.score2) ||
+                    match.score1 === match.score2) continue;
+
+                const first = standings[match.team1];
+                const second = standings[match.team2];
+                first.pf += match.score1;
+                first.pa += match.score2;
+                second.pf += match.score2;
+                second.pa += match.score1;
+                if (match.score1 > match.score2) {
+                    first.w++;
+                    second.l++;
+                } else {
+                    second.w++;
+                    first.l++;
+                }
+            }
+            return standings;
+        }
+
         function renderRoundRobin() {
             const tbody = document.getElementById('standingsBody');
             tbody.innerHTML = '';
 
             const teams = state.tournament.teams;
-            const standings = state.tournament.standings || {};
+            const standings = calculateRoundRobinStandings(state.tournament);
+            state.tournament.standings = standings;
 
-            // Calculate standings
+            // Preserve the existing ranking: wins, then points for.
             const tableData = teams.map(team => ({
                 team,
                 ...standings[team]
@@ -1469,6 +1547,35 @@
                 `;
                 tbody.appendChild(tr);
             });
+            renderRoundRobinMatches();
+        }
+
+        function renderRoundRobinMatches() {
+            const list = document.getElementById('roundRobinMatches');
+            list.textContent = '';
+            (state.tournament.roundRobinMatches || []).forEach((match, index) => {
+                if (!match) return;
+                const item = document.createElement('li');
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'round-robin-match-score';
+                const scored = isRoundRobinScore(match.score1) && isRoundRobinScore(match.score2) &&
+                    match.score1 !== match.score2;
+                const scoreLabel = scored ? match.score1 + '–' + match.score2 + ' · Edit score' : 'Enter score';
+                button.textContent = match.team1 + ' vs. ' + match.team2 + ' · ' + scoreLabel;
+                button.dataset.matchIndex = String(index);
+                button.addEventListener('click', () => openRoundRobinScoreModal(index));
+                item.appendChild(button);
+                list.appendChild(item);
+            });
+        }
+
+        function openRoundRobinScoreModal(matchIndex) {
+            if (state.tournament?.format !== 'roundrobin') return;
+            const matchup = state.tournament.roundRobinMatches?.[matchIndex];
+            if (!matchup || matchup.team1 === matchup.team2) return;
+            state.currentEditingMatchup = { roundRobinMatchIndex: matchIndex };
+            populateScoreModal(matchup, true);
         }
 
         function openScoreModal(roundIdx, matchupIdx) {
@@ -1476,7 +1583,11 @@
 
             const matchup = state.tournament.bracket[roundIdx].matchups[matchupIdx];
             state.currentEditingMatchup = { roundIdx, matchupIdx };
+            populateScoreModal(matchup, false);
+        }
 
+        function populateScoreModal(matchup, roundRobin) {
+            document.getElementById('saveScoreBtn').textContent = roundRobin ? 'Save Score' : 'Save Score & Advance';
             document.getElementById('team1Label').textContent = matchup.team1 || 'Team A';
             document.getElementById('team2Label').textContent = matchup.team2 || 'Team B';
             document.getElementById('score1').value = matchup.score1 !== null ? matchup.score1 : '';
@@ -1491,8 +1602,43 @@
             setTimeout(() => document.getElementById('score1').focus(), 100);
         }
 
+        function readRoundRobinScore(fieldId) {
+            const input = document.getElementById(fieldId).value.trim();
+            const value = Number(input);
+            return /^\d+$/.test(input) && isRoundRobinScore(value) ? value : null;
+        }
+
+        function saveRoundRobinScore(matchIndex) {
+            if (state.tournament?.format !== 'roundrobin') return;
+            const matchup = state.tournament.roundRobinMatches?.[matchIndex];
+            if (!matchup || matchup.team1 === matchup.team2) return;
+            const score1 = readRoundRobinScore('score1');
+            const score2 = readRoundRobinScore('score2');
+            if (score1 === null || score2 === null) {
+                alert('Enter a non-negative whole-number score for both teams.');
+                return;
+            }
+            if (score1 === score2) {
+                alert('The scores are tied! Resolve the tie before saving.');
+                return;
+            }
+
+            matchup.score1 = score1;
+            matchup.score2 = score2;
+            state.tournament.standings = calculateRoundRobinStandings(state.tournament);
+            saveTournament();
+            state.currentEditingMatchup = null;
+            document.getElementById('scoreModal').classList.remove('active');
+            renderBracket();
+            document.querySelector('#roundRobinMatches [data-match-index="' + matchIndex + '"]')?.focus();
+        }
+
         function saveScore() {
             if (!state.currentEditingMatchup) return;
+            if (Number.isInteger(state.currentEditingMatchup.roundRobinMatchIndex)) {
+                saveRoundRobinScore(state.currentEditingMatchup.roundRobinMatchIndex);
+                return;
+            }
 
             const { roundIdx, matchupIdx } = state.currentEditingMatchup;
             const matchup = state.tournament.bracket[roundIdx].matchups[matchupIdx];
