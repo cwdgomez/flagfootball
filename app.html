@@ -13399,12 +13399,26 @@ var SYNC_ENGINE={
       var key=item.teamId+':'+item.dataType;
       if(result.success){
         var versionKey='ff_sync_ver:'+item.teamId+':'+item.dataType;
-        ffStore.setItem(versionKey,String(result.server_version));
+        // An edit or download can replace the outbox entry while this request is in flight.
+        // Retire only the snapshot we sent; never remove the current head by position.
+        self.queue=self.queue.filter(function(q){return q!==item;});
+        var newer=self.queue.find(function(q){return q.teamId===item.teamId&&q.dataType===item.dataType;});
+        var knownVersion=parseInt(ffStore.getItem(versionKey)||'0',10);
+        var serverVersion=result.server_version;
+        // A stale conflict response does not describe the newer snapshot. Do not
+        // apply its data or advance the base without merging the newer edit.
+        if(!(newer&&result.conflict)&&Number.isInteger(serverVersion)&&serverVersion>=knownVersion){
+          ffStore.setItem(versionKey,String(serverVersion));
+          // A successful upload can advance the base of a queued edit that was
+          // made on the same version, provided no newer download advanced it.
+          if(newer&&!result.conflict&&newer.localVersion===item.localVersion){
+            newer.localVersion=serverVersion;
+          }
+        }
         try{ffStore.setItem(LS_LAST_SYNC,String(Date.now()));}catch(e){}
-        self.queue.shift();
         delete self._retryCount[key];
 
-        if(result.conflict&&result.server_data!=null){
+        if(!newer&&result.conflict&&result.server_data!=null){
           // Another device wrote this document since we last saw it. Never let either copy
           // simply overwrite the other: merge record-by-record (games by id, players by name,
           // notes by player, teams by id, newest scouting note wins), apply the merge locally,
@@ -13432,7 +13446,7 @@ var SYNC_ENGINE={
           // Say so out loud — a silently dropped 'teams'/'season' upload is exactly how
           // "my other device doesn't see my team" happens.
           try{showToast((httpStatus===403?'⭐ Cloud sync skipped ':'⚠️ Cloud sync rejected ')+item.dataType+(result.error?' — '+String(result.error).slice(0,60):''));}catch(e){}
-          self.queue.shift();delete self._retryCount[key];self.persistQueue();
+          self.queue=self.queue.filter(function(q){return q!==item;});delete self._retryCount[key];self.persistQueue();
           if(self.queue.length>0)self.scheduleSync(500);else showSyncIndicator('synced');
         }else{
           self.bumpRetry(item);
@@ -13485,7 +13499,9 @@ var SYNC_ENGINE={
           // into it now (record-level merge) and re-base the upload onto the cloud version, so
           // it goes up cleanly on the first try instead of bouncing as a conflict.
           var mergedP=mergeCloudRecord(item.team_id,item.data_type,pend.data,item.data,item.last_modified_at,pend.ts);
-          pend.data=mergedP;pend.localVersion=item.version;pend.ts=Date.now();
+          // Replace the queued snapshot, so an in-flight acknowledgment cannot
+          // retire the newly merged data by matching the original object.
+          self.queue[pi]=Object.assign({},pend,{data:mergedP,localVersion:item.version,ts:Date.now()});
           applyCloudData(item.team_id,item.data_type,mergedP);
           ffStore.setItem(versionKey,String(item.version));
           queueTouched=true;applied++;
@@ -13668,7 +13684,9 @@ function applyCloudData(teamId,dataType,data){
           var curP=Object.assign({},loadPhotos());
           var inP=(data&&typeof data==='object')?data:{};
           Object.keys(inP).forEach(function(k){if(typeof inP[k]==='string'&&inP[k].indexOf('data:image/')===0)curP[k]=inP[k];});
-          savePhotos(curP);
+          // Cloud hydration is not a user edit. The sync engine explicitly
+          // queues a merged upload only if it needs to write merged changes back.
+          _origSavePhotos(curP);
         }catch(e){console.warn('[Sync] photos apply failed',e);}
         break;
       case 'plays':
