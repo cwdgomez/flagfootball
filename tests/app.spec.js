@@ -8,6 +8,7 @@
 // =============================================================
 
 const { test, expect } = require('@playwright/test');
+const { openCoach } = require('./coach-browser-fixture');
 
 // ─── Helpers ─────────────────────────────────────────────────
 async function clearStorage(page) {
@@ -29,35 +30,6 @@ async function loadFreshApp(page) {
     localStorage.setItem('ff_onboarded', '1'); // dismiss first-run onboarding overlay (it intercepted clicks on CI)
   });
   await page.reload({ waitUntil: 'domcontentloaded' });
-}
-
-// Set up a minimal roster and start a game
-async function startGame(page, { team = 'Test Bears', opp = 'Test Lions', players = ['Alice', 'Bob', 'Charlie', 'Dave', 'Eve', 'Frank', 'George'] } = {}) {
-  await loadFreshApp(page);
-
-  // Fill team name
-  const teamInput = page.locator('#su-team');
-  await teamInput.fill(team);
-
-  // Fill opponent
-  const oppInput = page.locator('#su-opp');
-  await oppInput.fill(opp);
-
-  // Add players to roster
-  for (const name of players) {
-    const addInput = page.locator('.add-player-input, input[placeholder*="player" i], input[placeholder*="name" i]').first();
-    if (await addInput.isVisible()) {
-      await addInput.fill(name);
-      const addBtn = page.locator('button:has-text("Add"), .add-player-btn, .add-btn').first();
-      if (await addBtn.isVisible()) await addBtn.click();
-    }
-  }
-
-  // Click Start / Kick Off
-  const startBtn = page.locator('button:has-text("Start"), button:has-text("Kick Off"), .start-btn, #start-btn, .kickoff-btn').first();
-  if (await startBtn.isVisible()) {
-    await startBtn.click();
-  }
 }
 
 // ─── Global Setup ─────────────────────────────────────────────
@@ -198,29 +170,6 @@ test.describe('3 — Roster Screen', () => {
     const playerArea = page.locator('.player-list, .roster-list, #player-list, #roster-player-list').first();
     // Just needs to exist in DOM (may be empty on first load)
     await expect(playerArea).toBeAttached();
-  });
-
-  test('Add player input and button are present', async ({ page }) => {
-    // Open the roster manager (Edit Roster button is on setup screen)
-    const editRosterBtn = page.locator(
-      '[onclick*="openRoster"], button:has-text("Edit Roster"), .roster-open-btn'
-    ).first();
-    if (await editRosterBtn.isVisible().catch(() => false)) {
-      await editRosterBtn.click();
-      await page.waitForTimeout(400);
-    }
-
-    // The player name input must be present so coaches can edit the roster
-    const addInput = page.locator(
-      '.add-player-input, input[placeholder*="player" i], input[placeholder*="name" i]'
-    ).first();
-    await expect(addInput).toBeAttached();
-
-    // The "+ Add Player" button should also exist alongside it
-    const addBtn = page.locator(
-      'button:has-text("Add"), .roster-add-btn, .add-player-btn, .add-btn'
-    ).first();
-    await expect(addBtn).toBeAttached();
   });
 
   test('Adding a player by name shows them in the list', async ({ page }) => {
@@ -422,72 +371,6 @@ test.describe('5 — Season Screen', () => {
     await expect(actions.first()).toBeAttached();
   });
 
-  test('Opening Season tab shows screen or Pro gate', async ({ page }) => {
-    await page.goto('/app.html');
-    const seasonTab = page.locator('.nav-tab:has-text("Season"), [onclick*="openSeason"]').first();
-
-    if (await seasonTab.isVisible()) {
-      await seasonTab.click();
-      await page.waitForTimeout(500);
-
-      // Either the season screen is now active, OR a Pro modal appeared
-      const seasonActive = await page.locator('#screen-season.active').isVisible();
-      const proModal     = await page.locator('#pro-upgrade-modal.show, .pro-upgrade-modal.show, .modal-overlay.show').isVisible().catch(() => false);
-      // For Lite users proGate() opens the license/activation gate rather than the upsell modal
-      const proGateShown = await page.locator('#code-gate:not(.hidden)').isVisible().catch(() => false);
-
-      expect(seasonActive || proModal || proGateShown).toBe(true);
-    }
-  });
-
-  test('With saved season data, trophy podium renders avatars', async ({ page }) => {
-    await page.goto('/app.html');
-
-    // Inject mock season data with 3 ranked players
-    await page.evaluate(() => {
-      const mockGames = [{
-        id: 1, date: '2025-10-01', team: 'Test Bears', opp: 'Lions',
-        us: 21, them: 14, quarters: 4, qb: 'Alice', mvp: 'Alice',
-        absent: [],
-        playerStats: {
-          'Alice': { score: 120, tds: 4, qbTDs: 2, ints: 1, flags: 3, blocks: 0, catches: 5, fumbles: 0 },
-          'Bob':   { score: 90,  tds: 3, qbTDs: 0, ints: 0, flags: 5, blocks: 1, catches: 4, fumbles: 0 },
-          'Charlie':{ score: 60, tds: 2, qbTDs: 0, ints: 0, flags: 2, blocks: 0, catches: 3, fumbles: 0 },
-          'Dave':  { score: 30,  tds: 1, qbTDs: 0, ints: 0, flags: 1, blocks: 0, catches: 1, fumbles: 0 },
-        }
-      }];
-      // Use the team-specific season key pattern
-      const teamId = 'default';
-      localStorage.setItem('ff_season_' + teamId, JSON.stringify(mockGames));
-      // The podium ranks only players on the active roster — seed matching names
-      localStorage.setItem('ff_roster_' + teamId, JSON.stringify([
-        { num: 1, name: 'Alice' }, { num: 2, name: 'Bob' }, { num: 3, name: 'Charlie' }, { num: 4, name: 'Dave' },
-      ]));
-      // Also set the active team ID
-      localStorage.setItem('ff_active_team', teamId);
-    });
-
-    await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.waitForTimeout(500);
-
-    // Open Season (bypass pro gate if possible — inject pro license)
-    await page.evaluate(() => {
-      localStorage.setItem('ff_license_key', 'CGMAX-TEST-TEST-TEST');
-      localStorage.setItem('ff_pro_v1', 'unlocked'); // the app checks ff_pro_v1==='unlocked' (was the non-existent ff_is_pro)
-    });
-
-    const seasonTab = page.locator('.nav-tab:has-text("Season"), [onclick*="openSeason"]').first();
-    if (await seasonTab.isVisible()) {
-      await seasonTab.click();
-      await page.waitForTimeout(800);
-
-      // Trophy podium should have SVG or img content
-      const podium = page.locator('#sl-trophy-podium');
-      const podiumHTML = await podium.innerHTML().catch(() => '');
-      expect(podiumHTML.length).toBeGreaterThan(50); // should have some content
-    }
-  });
-
 });
 
 // ─── Suite 6: Interactive Buttons ────────────────────────────
@@ -515,35 +398,6 @@ test.describe('6 — Button & UI Interaction', () => {
     if (count > 0) {
       await expect(scoreBtns.first()).toBeAttached();
     }
-  });
-
-  test('End Game button is present', async ({ page }) => {
-    // The End Game button is injected into the DOM when the game summary
-    // screen is built. Start a game first so it can appear.
-    await startGame(page);
-    await page.waitForTimeout(500);
-
-    // Trigger the game summary by advancing to the end-of-game state.
-    // If we can find an "End Game" trigger in the UI, click it;
-    // otherwise inject the summary HTML via JS so the button is testable.
-    const endBtn = page.locator('button:has-text("End Game"), button:has-text("Save to Season"), .end-game-btn').first();
-    const alreadyPresent = (await endBtn.count().catch(() => 0)) > 0;
-    if (!alreadyPresent) {
-      // Trigger endAndSave / showSummary from JS to populate the summary HTML
-      await page.evaluate(() => {
-        if (typeof showSummary === 'function') showSummary();
-        else if (typeof buildSummaryHTML === 'function') {
-          var el = document.getElementById('summary-inner') || document.getElementById('screen-main');
-          if (el) el.innerHTML = buildSummaryHTML();
-        }
-      }).catch(() => {});
-      await page.waitForTimeout(400);
-    }
-
-    // If still not found, the button may require a full game flow — skip gracefully
-    const found = (await endBtn.count().catch(() => 0)) > 0;
-    test.skip(!found, 'End Game button requires completed game state — skipping');
-    if (found) await expect(endBtn).toBeAttached();
   });
 
   test('Undo button is present', async ({ page }) => {
@@ -708,4 +562,55 @@ test.describe('9 — Auth Providers', () => {
     expect(critical).toHaveLength(0);
   });
 
+});
+
+// Stateful coach flows use an isolated fixture rather than a real account.
+test.describe('Signed-in coach browser flows', () => {
+  test.use({ serviceWorkers: 'block' });
+
+  test('Add player input and button are present', async ({ page }) => {
+    await openCoach(page);
+    await page.getByRole('button', { name: 'Edit Roster' }).click();
+    const roster = page.locator('#screen-roster.active');
+    const rows = roster.locator('.roster-player-row');
+    const initial = await rows.count();
+    await roster.getByRole('button', { name: '+ Add Player', exact: true }).click();
+    await expect(rows).toHaveCount(initial + 1);
+    await expect(rows.last().getByPlaceholder(/Player name/)).toBeEditable();
+  });
+
+  test('Lite coach sees the Pro gate when opening Season', async ({ page }) => {
+    await openCoach(page);
+    await page.getByRole('button', { name: /Season Stats & History/ }).click();
+    await expect(page.locator('#code-gate')).toBeVisible();
+    await expect(page.locator('#license-panel')).toBeVisible();
+    await expect(page.locator('#screen-season')).toBeHidden();
+  });
+
+  test('With saved season data, trophy podium renders avatars', async ({ page }) => {
+    const roster = ['Alice', 'Bob', 'Charlie'].map((name, i) => ({ name, num: i + 1 }));
+    const season = [{
+      id: 1, date: '2025-10-01', team: 'Test Bears', opp: 'Lions',
+      us: 21, them: 14, quarters: 4, qb: 'Alice', mvp: 'Alice', absent: [],
+      playerStats: Object.fromEntries(roster.map((p, i) => [p.name, {
+        score: 120 - i * 30, tds: 4 - i, qbTDs: 0, ints: 0, flags: 1, blocks: 0, catches: 4, fumbles: 0
+      }]))
+    }];
+    await openCoach(page, { pro: true, roster, season });
+    await page.getByRole('button', { name: /Season Stats & History/ }).click();
+    const podium = page.locator('#screen-season.active #sl-trophy-podium');
+    await expect(podium.locator('.podium-slot')).toHaveCount(3);
+    await expect(podium.locator('.podium-slot .podium-figure > svg')).toHaveCount(3);
+    await expect(podium.locator('.first-place')).toContainText('Alice');
+  });
+
+  test('End Game button is present', async ({ page }) => {
+    await openCoach(page, { roster: ['Alice', 'Bob', 'Charlie'].map((name, i) => ({ name, num: i + 1 })) });
+    await page.locator('#su-team').fill('Test Bears');
+    await page.locator('#su-opp').fill('Test Lions');
+    await page.getByRole('button', { name: /kick off/i }).click();
+    await expect(page.locator('#screen-main.active')).toBeVisible();
+    await page.getByRole('tab', { name: 'Summary' }).click();
+    await expect(page.getByRole('button', { name: /End Game & Save to Season/ })).toBeVisible();
+  });
 });
