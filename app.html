@@ -8947,6 +8947,20 @@ function aggregateSeasonForCards(){
   var players=roster.map(function(n){return {name:n,gamesPlayed:played[n]||0,stats:totals[n]||{}};});
   return {games:games.length,record:{wins:w,losses:l,ties:t},players:players};
 }
+// A parent email uses the server's saved season. Wait briefly for this
+// team's local outbox, then defer to the coach instead of auto-retrying mail.
+function waitForParentSeasonSync(owner,team){
+  return new Promise(function(resolve){
+    var until=Date.now()+8000;
+    function check(){
+      if(!owner||!CURRENT_USER||CURRENT_USER.id!==owner||syncOwnerId()!==owner||ACTIVE_TEAM_ID!==team){resolve('context');return;}
+      if(!SYNC_ENGINE.queue.some(function(item){return item.teamId===team&&item.dataType==='season';})){resolve('ready');return;}
+      if(Date.now()>=until){resolve('pending');return;}
+      setTimeout(check,100);
+    }
+    check();
+  });
+}
 function sendSeasonReportCards(){
   proGate('seasonCards',function(){
     var token=getAuthToken?getAuthToken():null;
@@ -8955,8 +8969,12 @@ function sendSeasonReportCards(){
     if(!players.length){showToast('No games with verified player IDs this season. Older games stay in your coaching history.');return;}
     appConfirm({title:'Send '+season+' report cards?',body:'Only guardians who opted in get a report for their own player. Older game history is not included.',ok:'Send Report Cards',gold:true,icon:'mail'}).then(function(yes){if(!yes)return;
     if(!CURRENT_USER||CURRENT_USER.id!==owner||ACTIVE_TEAM_ID!==activeTeam){showToast('Your team changed. Try again from the correct team.');return;}
-    showToast('Preparing private report cards…');
-    fetch(SYNC_API_BASE+'/generate-season-cards',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},
+    showToast('Checking season sync before emailing report cards…');
+    waitForParentSeasonSync(owner,activeTeam).then(function(status){
+    if(status!=='ready'){showToast(status==='context'?'Your team changed. No report cards were emailed.':'Season sync is still pending. After it finishes, choose Send Report Cards again.');return;}
+    var sendToken=getAuthToken();
+    if(!sendToken){showToast('Sign in again before emailing report cards.');return;}
+    fetch(SYNC_API_BASE+'/generate-season-cards',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+sendToken},
       body:JSON.stringify({protocol:2,team_id:activeTeam,season_name:season,parent_players:players})})
     .then(function(r){return r.json().catch(function(){return {};}).then(function(j){j._status=r.status;return j;});})
     .then(function(d){
@@ -8966,6 +8984,7 @@ function sendSeasonReportCards(){
       try{ffStore.setItem('ff_season_cards_sent_'+(ACTIVE_TEAM_ID||'default'),new Date().toISOString());}catch(e){}
     })
     .catch(function(){showToast('⚠️ Could not reach the server — try again when online');});
+    });
     });
   });
 }
@@ -13982,6 +14001,17 @@ function sendPostGameRecap(gameData,playerStats,scoreCardBase64,opts){
   }
 
   var teamId=ACTIVE_TEAM_ID||'default';
+  if(!opts.parentSyncChecked){
+    var coachId=CURRENT_USER.id;
+    waitForParentSeasonSync(coachId,teamId).then(function(status){
+      if(status!=='ready'){
+        showToast(status==='context'?'Your team changed. No recap was emailed.':'Season sync is still pending. After it finishes, use Season → Edit → Send Recap Emails.');
+        done();return;
+      }
+      sendPostGameRecap(gameData,playerStats,scoreCardBase64,Object.assign({},opts,{parentSyncChecked:true}));
+    });
+    return;
+  }
   var teamName=getActiveTeamName();
   var seasonName=inferSeasonName();
   var token=AUTH_SESSION.access_token;
