@@ -2319,7 +2319,10 @@ body.dl-look:not(.light-mode):not(.sun-mode) .nup-chip{background:var(--dark3) !
           <div id="auth-signedin-email" style="font-size:13px;color:rgba(255,255,255,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px;"></div>
         </div>
       </div>
-      <button type="button" onclick="authSignOut()" style="background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.3);border-radius:8px;padding:6px 14px;font-family:var(--font-ui,'Barlow Condensed',sans-serif);font-size:12px;font-weight:700;letter-spacing:1px;color:#ef4444;cursor:pointer;flex-shrink:0;">Sign Out</button>
+      <div style="display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;">
+        <button type="button" class="sheet-btn" onclick="openAccountMenu()">Account</button>
+        <button type="button" onclick="authSignOut()" style="background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.3);border-radius:8px;padding:6px 14px;font-family:var(--font-ui,'Barlow Condensed',sans-serif);font-size:12px;font-weight:700;letter-spacing:1px;color:#ef4444;cursor:pointer;flex-shrink:0;">Sign Out</button>
+      </div>
     </div>
 
     <button type="button" class="btn-kickoff" id="kickoff-btn" onclick="startGame()"><svg xmlns="http://www.w3.org/2000/svg" class="ui-ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg> KICK OFF</button>
@@ -10043,8 +10046,7 @@ async function openConsentForm(){
    Flow: Welcome/Auth panel → post-auth → License panel (if no Pro)
          → app loads
 ════════════════════════════════════════════════════════════ */
-var LS_TOS_CONSENT='ff_tos_consent';
-var TOS_VERSION='1.2'; // bumped: auth-first, user_id always captured
+var TOS_VERSION='1.2'; // Keep in step with the coach Terms API and linked documents.
 
 /* ── ToS checkbox toggle — unlocks auth buttons ── */
 function wgTosToggle(checked){
@@ -10107,17 +10109,10 @@ function showWgStatus(type,msg){
   el.textContent=msg||'';
 }
 
-/* ── Save consent to localStorage, then backend ── */
-function saveConsentLocally(){
-  var consent={version:TOS_VERSION,timestamp:new Date().toISOString(),userAgent:navigator.userAgent};
-  try{ffStore.setItem(LS_TOS_CONSENT,JSON.stringify(consent));}
-  catch(e){console.warn('[FFTP] consent save failed:',e);}
-}
-
 /* ── Main gate init — called from window.onload ── */
 function initWelcomeGate(){
-  // Already consented AND already chose a tier — skip gate entirely
-  if(ffStore.getItem(LS_TOS_CONSENT)&&ffStore.getItem(LS_GATE)){
+  // Welcome/onboarding preference is independent of coach Terms evidence.
+  if(ffStore.getItem(LS_GATE)==='lite'||ffStore.getItem(LS_GATE)==='pro'){
     hideGate();
     return;
   }
@@ -10133,29 +10128,6 @@ function initWelcomeGate(){
   GATE_ACTIVE=true;
   // Default: show welcome panel
   showPanel('welcome-panel');
-}
-
-function sendConsentToBackend(emailOverride){
-  try{
-    var consent=JSON.parse(ffStore.getItem(LS_TOS_CONSENT)||'{}');
-    var key=ffStore.getItem('ff_license_key')||null;
-    var tier=ffStore.getItem('ff_pro_v1')==='unlocked'?'pro':'lite';
-    var resolvedEmail=emailOverride||(CURRENT_USER&&CURRENT_USER.email)||consent.email||null;
-    var token=getAuthToken?getAuthToken():null;
-    var headers={'Content-Type':'application/json'};
-    if(token)headers['Authorization']='Bearer '+token;
-    fetch(SYNC_API_BASE+'/save-consent',{
-      method:'POST',
-      headers:headers,
-      body:JSON.stringify({
-        consent_version:consent.version||TOS_VERSION,
-        consented_at:consent.timestamp||new Date().toISOString(),
-        tier:tier,
-        ...(key?{license_key:key}:{}),
-        ...(resolvedEmail?{email:resolvedEmail}:{})
-      })
-    }).catch(function(){});
-  }catch(e){}
 }
 
 /* ════════════════════════════════════════════════════════════
@@ -10344,8 +10316,6 @@ function submitGateCode(){
 function enterFree(){
   try{ffStore.setItem(LS_GATE,'lite');}catch(e){}
   hideGate();
-  if(!ffStore.getItem(LS_TOS_CONSENT)){saveConsentLocally();}
-  sendConsentToBackend(null);
 }
 
 function hideGate(){
@@ -12964,8 +12934,6 @@ function initSupabaseAuth(){
           closeAuthModal();
           AUTH_MKT_OPT_IN=false;
           var cb=document.getElementById('auth-mkt-opt');if(cb)cb.checked=false;
-          if(!ffStore.getItem(LS_TOS_CONSENT))saveConsentLocally();
-          sendConsentToBackend(null);
         }
         postAuthRoute();
         SYNC_ENGINE.downloadAll();
@@ -13138,6 +13106,7 @@ function openAccountMenu(){
       +'</div>'
       +'<div class="acct-actions">'
       +'<button type="button" class="sheet-btn gold" onclick="_sheetClose(true);promptCoachContactEmail()">'+uiIcon('pencil',14)+' Parent email</button>'
+      +'<button type="button" class="sheet-btn" onclick="_sheetClose(true);openCoachTerms()">'+uiIcon('info',14)+' Review coach Terms</button>'
       +'<button type="button" class="sheet-btn" onclick="_sheetClose(true);syncNow()">'+uiIcon('refresh',14)+' Sync now</button>'
       +'<button type="button" class="sheet-btn" onclick="_sheetClose(true);updateMarketingOptIn(false);showToast(\'✅ Unsubscribed from marketing emails\')">'+uiIcon('mail',14)+' Unsubscribe</button>'
       +'<button type="button" class="sheet-btn" onclick="_sheetClose(true);setTimeout(openLookPicker,250)">'+uiIcon('star',14)+' Change look</button>'
@@ -13146,6 +13115,115 @@ function openAccountMenu(){
       +'</div>',
     btnsHtml:'<button type="button" class="sheet-btn wide" onclick="_sheetClose(true)">Close</button>'});
 }
+
+/* ── OPTIONAL COACH TERMS REVIEW — independent of access and sync ── */
+var LS_COACH_TERMS_PENDING='ff_coach_terms_pending_v1';
+function getPendingCoachTerms(userId){
+  try{
+    var record=JSON.parse(ffStore.getItem(LS_COACH_TERMS_PENDING)||'null');
+    if(record&&record.userId===userId&&record.version===TOS_VERSION&&
+       typeof record.acceptedAt==='string'&&Number.isFinite(Date.parse(record.acceptedAt)))return record;
+  }catch(e){}
+  return null;
+}
+function requestCoachTerms(token, pending){
+  var controller=new AbortController();
+  var timer=setTimeout(function(){controller.abort();},12000);
+  var options={
+    method:pending?'POST':'GET',cache:'no-store',signal:controller.signal,
+    headers:{Authorization:'Bearer '+token}
+  };
+  if(pending){
+    options.headers['Content-Type']='application/json';
+    options.body=JSON.stringify({
+      action:'accept-coach-terms',consent_version:pending.version,accepted_at:pending.acceptedAt
+    });
+  }
+  return fetch(SYNC_API_BASE+'/save-consent',options).then(function(r){
+    if(!r.ok)throw new Error('Terms request failed');
+    return r.json();
+  }).then(function(data){
+    if(data.consent_version!==TOS_VERSION||typeof data.accepted!=='boolean'||
+       (data.accepted&&(!Number.isFinite(Date.parse(data.accepted_at))||!Number.isFinite(Date.parse(data.received_at))))||
+       (pending&&!data.accepted))throw new Error('Terms receipt unavailable');
+    return data;
+  }).finally(function(){clearTimeout(timer);});
+}
+function openCoachTerms(){
+  var user=CURRENT_USER;
+  if(!user||!getAuthToken())return;
+  if(_sheetResolve)_sheetClose(false);
+  var closed=false;
+  _sheetResolve=function(){closed=true;};
+  if(!_sheetOpen({title:'Coach Terms',icon:'info',
+    body:'Review and accept for this account. You can close this without interrupting Pro or cloud sync.',
+    customHtml:'<p>Signed in as <strong>'+esc(user.email||'this coach account')+'</strong></p>'
+      +'<p><a href="./terms.html" target="_blank" rel="noopener">Terms of Service</a> · '
+      +'<a href="./privacy.html" target="_blank" rel="noopener">Privacy Policy</a> · v'+esc(TOS_VERSION)+'</p>'
+      +'<p id="coach-terms-status" role="status">Checking your acceptance…</p>'
+      +'<label id="coach-terms-label" hidden><input id="coach-terms-check" type="checkbox"> I agree to the Terms of Service and Privacy Policy.</label>',
+    btnsHtml:'<button type="button" id="coach-terms-close" class="sheet-btn" onclick="_sheetClose(false)">Close</button>'
+      +'<button type="button" id="coach-terms-retry" class="sheet-btn" hidden>Retry saving</button>'
+      +'<button type="button" id="coach-terms-accept" class="sheet-btn primary" hidden disabled>Accept</button>'})){
+    _sheetResolve=null;return;
+  }
+  var status=document.getElementById('coach-terms-status');
+  var checkbox=document.getElementById('coach-terms-check');
+  var label=document.getElementById('coach-terms-label');
+  var accept=document.getElementById('coach-terms-accept');
+  var retry=document.getElementById('coach-terms-retry');
+  var pending=getPendingCoachTerms(user.id), busy=false;
+  function sameAccount(){return CURRENT_USER&&CURRENT_USER.id===user.id&&getAuthToken();}
+  function visible(){return !closed&&status.isConnected&&sameAccount();}
+  // Sheet buttons have explicit display rules in the base theme.
+  function toggle(el, show){el.hidden=!show;el.style.display=show?'':'none';}
+  function render(message, form, retryable){
+    if(!visible())return;
+    status.textContent=message;
+    toggle(label,form);toggle(accept,form);toggle(retry,retryable);
+    accept.disabled=busy||!checkbox.checked;
+    retry.disabled=busy;
+  }
+  function recordSaved(data){
+    if(!sameAccount())return;
+    var saved=getPendingCoachTerms(user.id);
+    if(saved)try{ffStore.removeItem(LS_COACH_TERMS_PENDING);}catch(e){}
+    render('Acceptance saved for this account on '+new Date(data.received_at).toLocaleDateString()+'.',false,false);
+  }
+  function submit(){
+    if(!visible()||busy||!pending)return;
+    var token=getAuthToken();
+    busy=true;
+    render('Saving acceptance…',false,false);
+    requestCoachTerms(token,pending).then(function(data){
+      busy=false;
+      if(sameAccount())recordSaved(data);
+    }).catch(function(){
+      busy=false;
+      render('Acceptance has not been confirmed. Retry saving when you are connected.',false,true);
+    });
+  }
+  checkbox.onchange=function(){accept.disabled=busy||!checkbox.checked;};
+  accept.onclick=function(){
+    if(!visible()||busy||!checkbox.checked||pending)return;
+    pending={userId:user.id,version:TOS_VERSION,acceptedAt:new Date().toISOString()};
+    try{ffStore.setItem(LS_COACH_TERMS_PENDING,JSON.stringify(pending));}catch(e){}
+    submit();
+  };
+  retry.onclick=submit;
+  render('Checking your acceptance…',false,false);
+  document.getElementById('coach-terms-close').focus();
+  requestCoachTerms(getAuthToken(),null).then(function(data){
+    if(!visible())return;
+    if(data.accepted)recordSaved(data);
+    else if(pending)render('Your acceptance is pending. Retry saving to finish.',false,true);
+    else render('No explicit acceptance is on file for this version.',true,false);
+  }).catch(function(){
+    if(pending)render('Could not check the receipt. You can retry saving.',false,true);
+    else render('Could not check acceptance. You can still review and accept, or close and try again later.',true,false);
+  });
+}
+
 
 /* ── COACH CONTACT EMAIL — the address parents see in recap / report-card / consent
    emails (and the Reply-To). Defaults to the sign-in email; coaches who sign in with a
