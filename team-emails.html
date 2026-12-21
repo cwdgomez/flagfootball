@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow,noarchive">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://api.cgmaxfftp.com; script-src 'sha256-RBkbKfL3OH7IE4g5WHFZwOqnrTcJYr11m+ECKKKbakA='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://api.cgmaxfftp.com; script-src 'sha256-K7IQqVErjcRfEK8WdWEo5PN7A2ggaqNvQJUxseK0p8s='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>Team email preferences | CGMax FFTP</title>
 <style>
 :root{color-scheme:light;font:16px/1.55 system-ui,sans-serif;color:#182a25;background:#eef4f0}*{box-sizing:border-box}body{margin:0}main{max-width:36rem;margin:clamp(1rem,5vw,4rem) auto;padding:clamp(1rem,5vw,2rem);background:white;border:1px solid #c8dcd0;border-radius:1.25rem}header p{color:#205f4a;font-weight:800;letter-spacing:.16em;font-size:.8rem}h1{line-height:1.12;margin:.5rem 0 1rem;font-size:clamp(1.75rem,8vw,2.45rem)}fieldset{padding:0;margin:1rem 0;border:0}legend{font-weight:750}label{display:flex;min-height:46px;gap:.7rem;align-items:center;padding:.55rem 0;border-bottom:1px solid #dfebe3}input{flex:none;width:1.25rem;height:1.25rem;accent-color:#23634b}button{font:inherit;font-weight:700;min-height:46px;border-radius:.6rem;padding:.5rem .9rem;border:1px solid #205f4a;background:#205f4a;color:white;cursor:pointer}button.secondary{background:white;color:#205f4a}button:disabled{opacity:.6;cursor:default}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #9b5600;outline-offset:3px}.actions{display:flex;gap:.55rem;flex-wrap:wrap}p[role]{min-height:1.6rem}a{color:#174e3a}small{color:#364943}[hidden]{display:none!important}
@@ -38,6 +38,7 @@
   if(location.hash)history.replaceState(null,'',location.pathname);
   const $=id=>document.getElementById(id), form=$('prefs'), rsvp=$('rsvp'), status=$('status'), intro=$('context');
   const present=['recap','report','reminder'];
+  let available=present;
   const field=k=>form.elements.namedItem(k);
   if(!['invite','manage','rsvp'].includes(mode)||!id||!key){intro.textContent='Open the link in the email from CGMax. If it expired, ask your coach for a new link.';return;}
   async function request(operation,extra){
@@ -50,7 +51,12 @@
     return body;
   }
   function displayChoices(choices){
-    present.forEach(k=>{field(k).checked=choices?.[k]===true;field(k).disabled=mode==='manage'&&!field(k).checked;});
+    present.forEach(k=>{
+      const box=field(k), unavailable=mode==='invite'&&!available.includes(k);
+      box.checked=!unavailable&&choices?.[k]===true;
+      box.disabled=unavailable||(mode==='manage'&&!box.checked);
+      box.closest('label').hidden=unavailable;
+    });
   }
   function showReply(value){
     ['in','out'].forEach(k=>$(k).setAttribute('aria-pressed',String(value===k)));
@@ -92,6 +98,7 @@
     }else{
       intro.textContent='Preferences for '+d.player+' · '+d.season;
       $('guardian-row').hidden=mode!=='invite';$('stop').hidden=mode==='invite';
+      if(mode==='invite'&&Array.isArray(d.available_choices))available=present.filter(k=>d.available_choices.includes(k));
       displayChoices(d.choices);form.hidden=false;
     }
   }).catch(e=>{intro.textContent=e.message||'Could not open this link. Please try again.';});
@@ -99,3 +106,4 @@
 </script>
 </body>
 </html>
+
