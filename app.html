@@ -2627,7 +2627,7 @@ body.dl-look:not(.light-mode):not(.sun-mode) .nup-chip{background:var(--dark3) !
       <button type="button" class="egm-cancel" onclick="closeEditGame()">Cancel</button>
     </div>
     <div class="egm-section">Parent Recap Emails</div>
-    <div class="egm-recap-note" id="egm-recap-note">Saves your changes first, then emails every consented parent an updated recap for this game.</div>
+    <div class="egm-recap-note" id="egm-recap-note">Saves your changes first. With confirmation, guardians who opted in to recaps and received the original can receive one corrected recap for their own player.</div>
     <button type="button" class="egm-recap-btn" id="egm-recap-btn" onclick="resendRecapForEditedGame()">&#128232; Save &amp; Send Recap Emails</button>
   </div>
 </div>
@@ -6348,7 +6348,7 @@ function saveEditedGame(){
   return game;
 }
 
-/* Save the edits, then re-email consented parents an "Updated" recap for this game.
+/* Save the edits, then offer a corrected recap to eligible opted-in guardians who received the original.
    Covers two real cases: a stat was logged to the wrong player, or the original
    send failed (e.g. the server rejected it) and the coach wants to try again. */
 function resendRecapForEditedGame(){
@@ -8134,7 +8134,7 @@ function setRecapMode(m){
   if(m!=='auto'&&m!=='ask'&&m!=='off')return;
   try{ffStore.setItem(LS_RECAP_MODE,m);}catch(e){}
   setRecapEnabled(m!=='off');
-  showToast(m==='auto'?'✅ Recap emails send automatically':m==='ask'?'✅ You will be asked before each recap send':'✅ Recap emails are off');
+  showToast(m==='auto'?'✅ Recaps send automatically to eligible opted-in guardians':m==='ask'?'✅ You will be asked before each recap send':'✅ Recap emails are off');
 }
 function recapModeLabel(){var m=getRecapMode();return m==='auto'?'Auto':m==='ask'?'Ask first':'Off';}
 function openRecapModePicker(){
@@ -8146,10 +8146,10 @@ function openRecapModePicker(){
   _sheetResolve=function(){};
   _sheetOpen({title:'Recap emails to parents',icon:'mail',
     customHtml:'<div class="look-opts">'
-      +opt('auto','Send automatically','Every saved game emails each consent-form family their own player’s recap')
-      +opt('ask','Ask me first','After each game you confirm before anything is sent')
-      +opt('off','Off','No recap emails. Season report cards are still sent only when you generate them')
-      +'</div><p style="font-size:12px;color:var(--dim);margin-bottom:10px">Every team email has an unsubscribe link, so a parent can also stop them without asking you.</p>',
+      +opt('auto','Send automatically','After each saved game, eligible guardians who opted in to recaps receive their own player’s recap')
+      +opt('ask','Ask me first','After each game, confirm before sending recaps to eligible opted-in guardians')
+      +opt('off','Off','No automatic recap emails. You can still confirm a separate season report card send to opted-in guardians')
+      +'</div><p style="font-size:12px;color:var(--dim);margin-bottom:10px">Guardians choose recaps, report cards and reminders separately. Photo permission is separate. Team emails include a link to manage preferences.</p>',
     btnsHtml:'<button type="button" class="sheet-btn wide" onclick="_sheetClose(true)">Close</button>'});
 }
 
@@ -8928,7 +8928,7 @@ function copyConsentReminder(){
 
 /* ══════════════════════════════════════════════════════════════
    SEASON REPORT CARDS — end-of-season AI card per player, emailed to
-   every consented parent (Pro). Totals are aggregated from the saved games.
+   eligible guardians who opted in after coach confirmation (Pro). Totals are aggregated from the saved games.
    ══════════════════════════════════════════════════════════════ */
 function aggregateSeasonForCards(){
   var games=loadSeason()||[];
